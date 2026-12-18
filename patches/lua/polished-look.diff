@@ -1,0 +1,320 @@
+--- a/events.lua
++++ b/events.lua
+@@ -7,7 +7,166 @@
+ -- 	GameBridge.instance():dispatchGameEvent(ctx)
+ -- end
+ 
++-- aodd_try(mod, fn, ...): pcall that keeps the first error of each mod, in AODD_ERRORS and in the save (aodd_err_<mod>:
++-- the build id, a space, the text), where the Mods page finds it. Every mod carries this copy (tools/aodd_try.py).
++if aodd_try == nil then
++    _G.AODD_ERRORS = {}
++    local function keep_error(mod, ok, ...)
++        if not ok and AODD_ERRORS[mod] == nil then
++            local text = tostring((...))
++            AODD_ERRORS[mod] = text
++            pcall(function()
++                local data, key = UserData.instance(), "aodd_err_" .. string.gsub(mod, "-", "_")
++                local build = (AODD_MODS and AODD_MODS.build or "") .. " "
++                if string.sub(data:getValue(key) or "", 1, #build) ~= build then
++                    data:setValue(key, string.sub(build .. text, 1, 240))
++                end
++            end)
++        end
++        return ok, ...
++    end
++    _G.aodd_try = function(mod, fn, ...)
++        return keep_error(mod, pcall(fn, ...))
++    end
++end
++
++-- aodd v4 mod polished-look: the question before leaving the game on the stone plate, in the shape of
++-- all our questions, with the game's serif font in the Latin languages. The texts are those of the Android box.
++-- One press of Back can arrive twice on some phones, so a press within AODD_QUIT_PAUSE s of the last one counts as the same.
++local AODD_QUIT_PAUSE = 0.45
++local AODD_QUIT_LATIN = {en = true, fr = true, de = true, it = true, es = true, pt = true}
++local AODD_QUIT_CJK = {ko = true, ja = true, zh = true} -- Android says "zh" for every Chinese
++local AoddQuit = nil
++
++-- The state lives in the Lua object of the main menu (menu), so a question or a pause never outlasts its menu:
++-- m_aodd_quit the open question, m_aodd_quit_pause true while a press of Back counts as an echo.
++local function aodd_quit_hold(menu, window)
++    menu.m_aodd_quit_pause = true
++    window:addAction(LuaAction(AODD_QUIT_PAUSE, function() menu.m_aodd_quit_pause = false end))
++end
++
++-- A new main menu (mainmenu.lua): the second half of the press that closed Options must not ask
++function aoddQuitHold(menu, window)
++    aodd_quit_hold(menu, window)
++end
++
++local function aodd_quit_close(menu, window, callback)
++    local question = menu.m_aodd_quit
++    if question == nil then
++        return
++    end
++    menu.m_aodd_quit = nil
++    local assets = engine.instance.chunks.assets
++    assets.playSound(assets.sounds.button_click_wav)
++    question.lua:transitionOut(callback)
++    aodd_quit_hold(menu, window)
++end
++
++local function aodd_quit_class()
++    if AoddQuit ~= nil then
++        return AoddQuit
++    end
++    local chunks = engine.instance.chunks
++    local assets, util = chunks.assets, chunks.util
++    AoddQuit = chunks.class.inherit(chunks.popup.LuaPopup){}
++
++    function AoddQuit:created(owner)
++        AoddQuit.super.created(self, owner)
++        owner.location = v3f(0.0, 0.0, 460.0) -- above the buttons (z 200), the torches (z 251) and the lists (z 450)
++
++        local popup = self.m_popup
++        assets.setTexture(popup, assets.textures.selection_box)
++        popup.size = v2f(260.0, 140.0)
++
++        local language = engine.instance.m_language
++        local serif = AODD_QUIT_LATIN[language] and "Georgia Bold" or "Helvetica-Bold"
++        local shadow = {drop_shadow = true, shadow_color = colorf(0, 0, 0, 1.0), shadow_offset = v3f(2, -2, 0), shadow_blur_amount = 100000}
++        local function label(parent, text, style, options, anchor)
++            local l = parent:spawn(Text())
++            l.style = style
++            l.options = options
++            l.anchor = anchor
++            l.text = lstring(text)
++            return l
++        end
++
++        -- Chinese: the font of the game lacks the second sign of the title, so the word of the button stands there
++        local title = label(popup, language == "zh" and "quit_dialog_quit_android" or "quit_dialog_title_android", serif,
++            {height = 20.0, max_width = 230.0, align = TextAlign.Center, font_color = colorf(0.93, 0.72, 0.26, 1.0)},
++            {Anchor.Anchor_T, Anchor.Anchor_T, v3f(0.0, -19.5, 1.0)})
++        title.fx = shadow
++        label(popup, "quit_dialog_message_android", "Helvetica-Bold",
++            {height = 14.0, wrapping = 226.0, max_width = 226.0, align = TextAlign.Center, max_lines = 3},
++            {Anchor.Anchor_T, Anchor.Anchor_T, v3f(0.0, -47.5, 1.0)})
++
++        local function button(text, x)
++            local b = util.createButtonWithTexture(popup, assets.textures.music_button_locale)
++            b.size = v2f(110.0, 47.4)
++            b.anchor = {Anchor.Anchor_C, Anchor.Anchor_B, v3f(x, 3.0, 1.0)}
++            label(b, text, "Helvetica-Bold", {height = 16.0, max_width = 86.0, align = TextAlign.Center},
++                {Anchor.Anchor_C, Anchor.Anchor_C, v3f(0.0, 3.0, 1.0)}).fx = shadow
++            return b
++        end
++        self.m_cancel_button = button("quit_dialog_cancel_android", -65.0)
++        self.m_quit_button = button("quit_dialog_quit_android", 65.0)
++
++        popup.scale = v3f(0.0, 0.0, 1.0)
++    end
++
++    return AoddQuit
++end
++
++-- True when the question is on the screen, was just closed by this press or the press was an echo; false: the Android box
++-- is needed (switch off, a language whose letters the game's fonts lack, no main menu, an error while it was built)
++local function aodd_ask_to_quit()
++    if not aodd_mod_on("polished-look") then
++        return false
++    end
++    local language = engine.instance.m_language
++    if not (AODD_QUIT_LATIN[language] or AODD_QUIT_CJK[language]) then
++        return false
++    end
++    local game = engine.instance.m_root_game:getOwned(0)
++    local menu, window = game.lua, game:getWindow()
++    if menu.m_aodd_quit_pause then
++        return true
++    end
++    if menu.m_aodd_quit ~= nil then
++        aodd_quit_close(menu, window, nil)
++        return true
++    end
++    if menu.m_asset_group then
++        Resources.get():addResourceGroup(menu.m_asset_group)
++    end
++    local question
++    local ok = aodd_try("polished-look", function()
++        question = engine.instance.chunks.class.spawner(Window, aodd_quit_class())() -- known before it is built, so a failure can remove it
++        window:spawn(question)
++        question.lua.m_cancel_button.on_release = function() aodd_quit_close(menu, window, nil) end
++        question.lua.m_quit_button.on_release = function()
++            aodd_quit_close(menu, window, function() GameService.get():exitGame() end)
++        end
++        question.lua:transitionIn()
++    end)
++    if menu.m_asset_group then
++        Resources.get():removeResourceGroup(menu.m_asset_group)
++    end
++    if not ok then
++        if question ~= nil then
++            question:destroy()
++        end
++        return false
++    end
++    menu.m_aodd_quit = question
++    aodd_quit_hold(menu, window)
++    return true
++end
++
+ function onShouldExit()
++	local aodd_ok, aodd_asked = aodd_try("polished-look", aodd_ask_to_quit) -- aodd v4 mod polished-look: else the Android box
++	if aodd_ok and aodd_asked then
++		return
++	end
+ 	
+     local ui = PlatformUIService.get()
+     local quit_func = function(handle, response)
+--- a/mainmenu.lua
++++ b/mainmenu.lua
+@@ -57,6 +57,7 @@
+ 	Resources.get():removeResourceGroup(self.m_asset_group)
+ 
+ 	events.on_main_menu_enter()
++	aodd_try("polished-look", function() events.aoddQuitHold(self, game_window) end) -- aodd v4 mod polished-look: Back that closed Options does not ask
+ end
+ 
+ 
+--- a/mainmenuwindow.lua
++++ b/mainmenuwindow.lua
+@@ -354,6 +354,10 @@
+ 
+     -- Unify the text heights
+     util.unifyTextHeight(text_controls)
++    local aodd_options = self.m_options_button -- aodd v4 mod polished-look: in the corner, not lifted by a Privacy button below it
++    if aodd_mod_on("polished-look") and aodd_options.location.y - aodd_options.size.y / 2 < -window.size.y / 2 + 6 then
++        aoddTouchToEdge(window, aodd_options)
++    end
+ 
+     -- Spawn background horse with actions
+     do
+@@ -504,6 +508,23 @@
+     end
+ end
+ 
++-- aodd v4 mod polished-look: a touch between a lower button and the edge of the screen is for the button
++function aoddTouchToEdge(window, button)
++    local half_width, half_height = window.size.x / 2, window.size.y / 2
++    local middle, half = button.location.x, button.size.x / 2
++    -- 2 units less at the sides: OPTIONS lies 2 over Privacy, which ends higher; a button in a corner takes the corner too
++    local left = middle - half - 8 < -half_width and -half_width or middle - half + 2
++    local right = middle + half + 8 > half_width and half_width or middle + half - 2
++    local height = button.location.y - button.size.y / 2 + half_height
++    local strip = window:spawn(Button())
++    strip.color = colorf(1.0, 1.0, 1.0, 0.0)    -- a button without a picture is a filled field; a hidden one takes no touch
++    strip.size = v2f(right - left, height)
++    strip.location = v3f((left + right) / 2, height / 2 - half_height, 200.0)
++    strip.on_enter = function() button.on_enter(button) end
++    strip.on_exit = function() button.on_exit(button) end
++    strip.on_release = function() button.on_release(button) end
++end
++
+ function LuaMainMenuWindow:spawnUpgradeMenu()
+     engine:spawnUpgradeUnitMenu()
+ end
+--- a/optionsresetpopup.lua
++++ b/optionsresetpopup.lua
+@@ -20,11 +20,90 @@
+ -- The spawner.
+ spawn = chunks.class.spawner( Window, LuaOptionsResetPopup )
+ 
++-- aodd v4 mod polished-look: the Reset Game question in the shape of all our questions. Title, text and Cancel are
++-- Backflip's; the answer is his word in normal case (his is in capitals), and a note tells what happens to the mods.
++local AODD_RESET_LATIN = {en = true, fr = true, de = true, it = true, es = true, pt = true}
++local AODD_RESET_WORD = {en = "Reset", fr = "R\195\169initialisation", de = "Zur\195\188cksetzen", it = "Azzera", es = "Reiniciar", pt = "Reiniciar"}
++
++local function aodd_reset_question(self)
++	local popup, assets = self.m_popup, chunks.assets
++	assets.setTexture(popup, assets.textures.selection_box)
++
++	local language = engine.m_language or ""
++	local shadow = {drop_shadow = true, shadow_color = colorf(0, 0, 0, 1), shadow_offset = v3f(2, -2, 0), shadow_blur_amount = 100000}
++	local function label(parent, text, style, options, anchor)
++		local l = parent:spawn(Text())
++		l.style = style
++		l.options = options
++		l.anchor = anchor
++		l.text = text
++		return l
++	end
++	local function plain(s)
++		local text = lstring("stat")
++		text:arg(1, s)
++		return text
++	end
++
++	label(popup, lstring("RESET_GAME"), AODD_RESET_LATIN[language] and "Georgia Bold" or "Helvetica-Bold",
++		{height = 20, max_width = 230, align = TextAlign.Center, font_color = colorf(0.93, 0.72, 0.26, 1)},
++		{Anchor.Anchor_T, Anchor.Anchor_T, v3f(0, -19.5, 1)}).fx = shadow
++	local message = label(popup, lstring("RESET_MESSAGE"), "Helvetica-Bold",
++		{height = 14, wrapping = 226, max_width = 226, align = TextAlign.Center, max_lines = 8}, {Anchor.Anchor_T, Anchor.Anchor_T, v3f(0, -47.5, 1)})
++	local achievements = chunks.achievements
++	local trophies = achievements and achievements.showScreen -- offline-achievements is in the build
++	local said = (trophies and "Achievements start again.\n" or "") .. "Choices on the Mods page stay."
++	if language == "de" then
++		said = (trophies and "Die Erfolge beginnen von vorn.\n" or "") .. "Die Mods-Seite bleibt, wie sie ist."
++	end
++	local note = label(popup, plain(said), "Debug Font", -- English or German: its letters are in every language
++		{height = 12, wrapping = 226, max_width = 226, align = TextAlign.Center, max_lines = 2},
++		{Anchor.Anchor_T, Anchor.Anchor_T, v3f(0, -47.5 - message.size.y - 7, 1)})
++	note.color = colorf(1, 0.92, 0.55, 1)
++	popup.size = v2f(260, math.max(180, 47.5 + message.size.y + 7 + note.size.y + 30)) -- the answers begin 26.7 above the lower edge
++
++	local function button(text, x)
++		local b = util.createButtonWithTexture(popup, assets.textures.music_button_locale)
++		b.size = v2f(110, 47.4)
++		b.anchor = {Anchor.Anchor_C, Anchor.Anchor_B, v3f(x, 3, 1)}
++		label(b, text, "Helvetica-Bold", {height = 16, max_width = 86, align = TextAlign.Center},
++			{Anchor.Anchor_C, Anchor.Anchor_C, v3f(0, 3, 1)}).fx = shadow
++		return b
++	end
++	self.m_cancel_button = button(lstring("CANCEL"), -65)
++	self.m_confirmation_button = button(AODD_RESET_WORD[language] and plain(AODD_RESET_WORD[language]) or lstring("RESET"), 65)
++
++	-- closes once, by an answer or by Back; until it is gone, Back does not leave Options before the answer has acted
++	local open, cancel = true, nil
++	self.m_aodd_close = function(callback)
++		if open then
++			open = false
++			assets.playSound(assets.sounds.button_click_wav)
++			self:transitionOut(function()
++				aodd_back_pop(cancel)
++				if callback then
++					callback()
++				end
++			end)
++		end
++	end
++	cancel = function() self.m_aodd_close(nil) end
++	self.m_cancel_button.on_release = cancel
++	aodd_back_push(cancel)
++	popup.scale = v3f(0, 0, 1)
++end
++
+ -- The created method.
+ function LuaOptionsResetPopup:created( owner )
+ 	-- Super.
+ 	LuaOptionsResetPopup.super.created( self, owner )
+ 
++	if aodd_mod_on("polished-look") then -- aodd v4 mod polished-look: after an error Backflip's window, on a fresh plate
++		if aodd_try("polished-look", aodd_reset_question, self) then return end
++		self.m_popup:destroy()
++		self.m_popup = owner:spawn(Window())
++		self.m_popup.force_color = true
++	end
+ 	local popup = self.m_popup
+ 
+ 	-- Settings.
+@@ -129,6 +208,10 @@
+ 
+ function LuaOptionsResetPopup:show(callback)
+ 	self:transitionIn()
++	if self.m_aodd_close then -- aodd v4 mod polished-look: the new question
++		self.m_confirmation_button.on_release = function() self.m_aodd_close(callback) end
++		return
++	end
+ 
+ 	self.m_confirmation_button.on_release = function ()
+ 		assets.playSound(assets.sounds.button_click_wav)
