@@ -1,0 +1,117 @@
+# The edits of the mod text-fixes (tools/text_fixes.py): in the text with this id, find (there exactly once) becomes replace.
+# Only the changed words are kept here, never whole texts of the game (but the four short lines of the quit dialog).
+# Corrections for ko, ja and zh-Hans wait for a native speaker.
+language	key	find	replace	why
+en	peasant_description	healths	health	spelling
+en	catapults_flavor	Sticks and	"Sticks and	punctuation: opening quotation mark missing (also fr, de, it)
+en	skill	Skill-	Skill -	spacing: the other types read "- Hero -", "- Troop -"
+en	vortex_flavor	deadite	Deadite	inconsistent name: capital everywhere else
+en	chainsaw_flavor	weapon	weapon.	punctuation: ends with a full stop like nearly every other quote
+en	iron_fist_flavor	comparison	comparison.	punctuation: ends with a full stop like nearly every other quote
+en	coins_store	COINS	COIN	grammar
+fr	run_left	Courrez	Courez	spelling
+fr	catapults_flavor	Pierres et	"Pierres et	punctuation: opening quotation mark missing
+fr	inner_wall_archer_flavor	contre-bas	contrebas	spelling
+fr	vortex_flavor	peut être que tu peux	peut-être que vous pouvez	spelling: peut-être needs its hyphen (certain); "vous" as in the other quotes (likely)
+fr	vortex_description	santé.	santé	punctuation: the other descriptions have no full stop
+fr	iron_fist_description	de Ash	d'Ash	grammar: elision
+fr	deathcoaster_spell_flavor	de Ash	d'Ash	grammar: elision, as in iron_fist_description
+fr	arthur_description	Accompagne les archers	Accompagné d'archers	wrong meaning: says "accompanies the archers"; he brings 2 archers (subordinate in units.lua)
+fr	arthur_flavor	Peu fiable au premier abord, ses sujets lui sont pourtant loyaux.	Méfiant au premier abord, il jouit pourtant de la loyauté de ses sujets.	wrong meaning: "untrusting" became "unreliable", and by its grammar it describes the subjects
+fr	magic_words_description	contente-toi	contentez-vous	inconsistent address: the shop says "vous"
+fr	super_boomstick_blast_flavor	109,95$	109,95 $	spacing
+fr	options_restore_purchases	REMBOURSEMENT DES ACHATS	RESTAURER LES ACHATS	wrong meaning: says "refund of the purchases"
+fr	restore_purchases_result_no_products_restored	%2	%1	broken placeholder: iap.lua fills only %1 here, so "%2" stays in the text and the code is missing
+fr	legal	Legal	Légal	wrong language: English word; "Mentions légales" is better French but the label would shrink
+fr	select_one_unit	unité	unité.	punctuation: its twin for the skills has the full stop
+fr	watch_video	Tu veux	Voulez-vous	inconsistent address
+fr	rating_body	Étoiles	étoiles	capital
+fr	iap_warning_body	dans votre compte	sur votre compte	grammar
+fr	come_back_7	Nécronomicon	Necronomicon	inconsistent name
+fr	quit_dialog_title_android	Confirm Quit	Quitter le jeu	not translated
+fr	quit_dialog_message_android	Are you sure you want to quit?	Voulez-vous vraiment quitter ?	not translated
+fr	quit_dialog_quit_android	Quit	Quitter	not translated
+fr	quit_dialog_cancel_android	Cancel	Annuler	not translated
+de	catapults_flavor	Mit Stöcken und Steinen bricht man Knochen" Ein	"Mit Stöcken und Steinen bricht man Knochen." Ein	punctuation: opening quotation mark and full stop missing
+de	catapults_description	Fügt Katapulte zu Burgmauer	Fügt der Burgmauer Katapulte	grammar: "zur Burgmauer" is right too, but makes the text a line longer
+de	inner_wall_archer_description	zu Burgmauer	zur Burgmauer	grammar
+de	wiseman_flavor	tun sollst und	tun sollst, und	punctuation: the clause needs its closing comma
+de	RESET_MESSAGE	Sämtliches verdientes	Sämtliches verdiente	grammar
+de	swordboy_description	aus.	aus	punctuation: the other two lines have no full stop
+de	torchboy_description	aus.	aus	punctuation: the other two lines have no full stop
+de	Additional Art	Zusätzliche Art	Zusätzliche Grafik	wrong meaning: German "Art" means "kind"
+de	Art	Art	Grafik	wrong meaning: German "Art" means "kind"
+de	Additional Programming	Zusätzliches Programming	Zusätzliche Programmierung	half translated
+de	come_back_7	in Gefahr Bekämpfe	in Gefahr. Bekämpfe	punctuation
+de	come_back_3	König Artus	König Arthur	inconsistent name: the shop calls him Arthur
+de	quit_dialog_title_android	Confirm Quit	Spiel beenden	not translated
+de	quit_dialog_message_android	Are you sure you want to quit?	Willst du das Spiel wirklich beenden?	not translated
+de	quit_dialog_quit_android	Quit	Beenden	not translated
+de	quit_dialog_cancel_android	Cancel	Abbrechen	not translated
+it	armored_guard_title	Guarda	Guardia	spelling: "Guarda" means "look"
+it	level_caps	LIVELLO%1	LIVELLO %1	spacing: every shop row reads "LIVELLO4"
+it	catapults_flavor	Bastoni e	"Bastoni e	punctuation: opening quotation mark missing
+it	necronomicon_description	proteggendo	che protegge	wrong meaning: says the health rises "by protecting" the book
+it	catapults_spell_flavor	fanno	facciano	grammar: subjunctive after "pensare che"
+it	henry_flavor	il rosso	il Rosso	capital: a byname
+it	must_buy	* Devi	*Devi	spacing: no other language has a space after the star
+it	chainsaw_flavor	letale	letale.	punctuation: ends with a full stop like nearly every other quote
+it	iron_fist_flavor	moderne	moderne.	punctuation: ends with a full stop like nearly every other quote
+it	come_back_1	a questo posseduto	ai posseduti	wrong meaning: one possessed man instead of the Deadites
+it	quit_dialog_title_android	Confirm Quit	Conferma uscita	not translated
+it	quit_dialog_message_android	Are you sure you want to quit?	Vuoi davvero uscire?	not translated
+it	quit_dialog_quit_android	Quit	Esci	not translated
+it	quit_dialog_cancel_android	Cancel	Annulla	not translated
+es	chainsaw_cell_description	hiero	hierro	spelling
+es	skill	Habilidad-	Habilidad -	spacing
+es	legal	Legale	Legal	wrong language: Italian word
+es	smithy_flavor	tu amigo pero	tu amigo, pero	punctuation: the other quotes have this comma
+es	arthur_description	con los arqueros	con arqueros	grammar
+es	select_target	Elegir	Elige	grammar: a call with exclamation marks needs the imperative
+es	chainsaw_flavor	letal	letal.	punctuation: ends with a full stop like nearly every other quote
+es	feature_not_available_time	Por favor verifica	Por favor, verifica	punctuation
+es	iap_warning_body	gratis pero	gratis, pero	punctuation
+es	iap_warning_body	se te cobrarán a tu cuenta	se cobrarán a tu cuenta	grammar
+es	come_back_7	Ejército de la Oscuridad	ejército de las tinieblas	inconsistent name: as in the text of Ash
+es	quit_dialog_title_android	Confirm Quit	Confirmar salida	not translated
+es	quit_dialog_message_android	Are you sure you want to quit?	¿Seguro que quieres salir?	not translated
+es	quit_dialog_quit_android	Quit	Salir	not translated
+es	quit_dialog_cancel_android	Cancel	Cancelar	not translated
+pt	grab_coins	outro	ouro	spelling: says "coins of another"
+pt	defeat	GANHOU	VENCEM	grammar: plural subject; the present, as the English and the German title, is also shorter than GANHARAM
+pt	deadites_got_book	Deadites está	Os Deadites estão	grammar: plural subject
+pt	smithy_description	com nível de mais alto	com um nível mais alto	wrong words
+pt	skill	Habilidade-	Habilidade -	spacing
+pt	magic_words_flavor	Nínguem	Ninguém	spelling
+pt	deathcoaster_spell_flavor	tecnologia Deadlite e de vapor demolidora	tecnologia a vapor e de demolição de Deadites	wrong name: "Deadlite" is certain, the new order of the words is likely
+pt	henry_flavor	Henry o Vermelho	Henry, o Vermelho	punctuation: a byname after the name
+pt	super_boomstick_blast_flavor	S-Mart's	S-Mart	grammar: English genitive left over
+pt	vortex_flavor	deadites	Deadites	inconsistent name: capital everywhere else
+pt	peasant_flavor	incapazes de entenderem	incapazes de entender	grammar
+pt	to_move_ash	para esquerda ou direita	para a esquerda ou a direita	missing word
+pt	smithy_flavor	Se o pagar em ouro, ele vai fazer um serviço extra e pegar ferro	Se lhe pagar em ouro, ele vai fazer um esforço extra e produzir ferro	grammar
+pt	magic_words_description	só não esqueça das	só não se esqueça das	grammar
+pt	arthur_flavor	Não muito confiável à primeira vista	Desconfiado no início	wrong meaning: "untrusting" became "not very reliable"
+pt	chainsaw_flavor	letal	letal.	punctuation: ends with a full stop like nearly every other quote
+pt	iron_fist_flavor	comparação	comparação.	punctuation: ends with a full stop like nearly every other quote
+pt	Project Manager	Produto	Projeto	wrong word: says "product manager"
+pt	watch_video	Assistir um	Assistir a um	grammar
+pt	restore_purchases_result_message	%1    produto	%1 produto	spacing
+pt	come_back_3	Artur	Arthur	inconsistent name
+pt	come_back_7	Exército da Escuridão	Exército das Trevas	inconsistent name: as in the text of Ash
+pt	quit_dialog_title_android	Confirm Quit	Confirmar saída	not translated
+pt	quit_dialog_message_android	Are you sure you want to quit?	Tem certeza de que deseja sair?	not translated
+pt	quit_dialog_quit_android	Quit	Sair	not translated
+pt	quit_dialog_cancel_android	Cancel	Cancelar	not translated
+ko	quit_dialog_title_android	Confirm Quit	종료 확인	not translated
+ko	quit_dialog_message_android	Are you sure you want to quit?	정말 종료하시겠습니까?	not translated
+ko	quit_dialog_quit_android	Quit	종료	not translated
+ko	quit_dialog_cancel_android	Cancel	취소	not translated
+ja	quit_dialog_title_android	Confirm Quit	終了の確認	not translated
+ja	quit_dialog_message_android	Are you sure you want to quit?	本当に終了しますか？	not translated
+ja	quit_dialog_quit_android	Quit	終了	not translated
+ja	quit_dialog_cancel_android	Cancel	キャンセル	not translated
+zh-Hans	quit_dialog_title_android	Confirm Quit	确认退出	not translated
+zh-Hans	quit_dialog_message_android	Are you sure you want to quit?	确定要退出吗？	not translated
+zh-Hans	quit_dialog_quit_android	Quit	退出	not translated
+zh-Hans	quit_dialog_cancel_android	Cancel	取消	not translated

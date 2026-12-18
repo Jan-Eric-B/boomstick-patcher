@@ -1,0 +1,29 @@
+--- a/constants_yvkcw7pgvacbf5hgc4w2itjprkbqu2h7.lua
++++ b/constants_yvkcw7pgvacbf5hgc4w2itjprkbqu2h7.lua
+@@ -64,5 +64,25 @@
+ 
+ bubble_text_scale = 1.0
+ 
+-background_loader = require("objects.background_sgx")
++-- aodd v4 mod tower-top: draw the last battle background piece, bg_part3 (the top of the right
++-- gate tower, x 1918.5 to 2101.5). background_sgx turns only bg_part1 and bg_part2 into sprites; the
++-- map data gives bg_part3 to the default spawner as a mesh actor (mesh "objects/world/bg_part2"),
++-- which never shows on Android, so the far right of the battle showed a black rectangle above the
++-- gate tower (in the original 480-wide view too). Drawn here as a sprite like the other pieces; the
++-- texture's alpha gives the outline.
++local aodd_background_sgx = require("objects.background_sgx")
++background_loader = {
++	spawn = function( engine, chunks, game, spawn_data, default_sprite_spawner )
++		if spawn_data.info.texture ~= "?://texture/objects/world/bg_part3" then
++			return aodd_background_sgx.spawn( engine, chunks, game, spawn_data, default_sprite_spawner )
++		end
++		local location = spawn_data.info.location
++		local s = game:getScene():spawn( SpriteActor() )
++		s.location = v3f( location.x, location.y, location.z )
++		s.texture = spawn_data.info.texture
++		s.size = spawn_data.size
++		s.texture.filter = TextureResource.Filter_Nearest
++		return s
++	end
++}
+ 

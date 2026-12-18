@@ -1,0 +1,103 @@
+--- a/coinstore.lua
++++ b/coinstore.lua
+@@ -78,6 +78,9 @@
+ 		assets.textures.back_button)
+ 
+ 	back_button.anchor = {Anchor.Anchor_B, Anchor.Anchor_B, pool.get_v3f(0, 9, 1)}
++	if aodd_mod_on("polished-look") then -- aodd v4 mod free-coins: BACK in the corner, as in the shop's info window
++		back_button.anchor = {Anchor.Anchor_TR, Anchor.Anchor_TR, pool.get_v3f(26, 0, 2)}
++	end
+ 	back_button.on_release = function(owner)
+ 		assets.playSound(assets.sounds.button_click_wav)
+ 		self:dismiss()
+@@ -109,7 +112,7 @@
+ 	for key, value in ipairs(self.m_iaps) do
+ 		local id = value.id
+ 		local gold = value.gold
+-		local price = chunks.iap.getPriceString(id)
++		local price = lstring.format("FREE") -- aodd v4 mod free-coins: offline offer, no store price
+ 		local asset = assets.textures.coinstore_button
+ 		local button = util.createButtonWithTexture(upgrade_window, asset)
+ 		local gold_icon = util.createWindowWithTexture(button, assets.textures.upgrade_gold_coin)
+@@ -145,7 +148,12 @@
+ 			self.m_can_dismiss = false
+ 			old_coins = UserData.instance():getGold()
+ 
+-			game_service:purchaseProduct(id, iap_success_callback, iap_failure_callback)
++			-- aodd v4 mod free-coins: local grant of this tier's gold, Google billing never called. In a safe call: a failed
++			-- grant closes the store like a failed purchase (m_can_dismiss is false here, so an error would lock it)
++			if not aodd_try("free-coins", chunks.iap.offlinePurchase, gold, self.owner, iap_success_callback) then
++				iap_failure_callback()
++				return
++			end
+ 
+ 			if( coin_spin_background_window == nil ) then
+ 				-- Setup the background to block taps
+--- a/iap.lua
++++ b/iap.lua
+@@ -9,8 +9,7 @@
+ PRODUCTS = chunks.globals.products
+ 
+ function purchasingAvailable()
+=elided 2 22e9982443869492f32f1c696e9d512652a488faa50124770fdaee4453bf51b8
++    return true -- aodd v4 mod free-coins: the coin store works offline, see offlinePurchase below
+ end
+ 
+ function displayPurchasingUnavailable()
+@@ -124,3 +123,40 @@
+ 
+     return handle
+ end
++
++-- aodd_try(mod, fn, ...): pcall that keeps the first error of each mod, in AODD_ERRORS and in the save (aodd_err_<mod>:
++-- the build id, a space, the text), where the Mods page finds it. Every mod carries this copy (tools/aodd_try.py).
++if aodd_try == nil then
++    _G.AODD_ERRORS = {}
++    local function keep_error(mod, ok, ...)
++        if not ok and AODD_ERRORS[mod] == nil then
++            local text = tostring((...))
++            AODD_ERRORS[mod] = text
++            pcall(function()
++                local data, key = UserData.instance(), "aodd_err_" .. string.gsub(mod, "-", "_")
++                local build = (AODD_MODS and AODD_MODS.build or "") .. " "
++                if string.sub(data:getValue(key) or "", 1, #build) ~= build then
++                    data:setValue(key, string.sub(build .. text, 1, 240))
++                end
++            end)
++        end
++        return ok, ...
++    end
++    _G.aodd_try = function(mod, fn, ...)
++        return keep_error(mod, pcall(fn, ...))
++    end
++end
++
++--| aodd v4 mod free-coins |--
++-- Offline build: Google billing is never contacted. Each tap on a coin-store tier grants that
++-- tier's gold (the amount on the button, coinstore.lua m_iaps) locally, as ordinary gold: the same
++-- call as wave rewards (maingame.lua awardGoldForWave) and the debug menu's God Mode, so the native
++-- setGold raises total_gold as for earned gold. Not booked as GoldFromIAP: Options "Reset Game"
++-- keeps GoldFromIAP (paid gold), and free gold is cleared by a reset like earned gold (the store
++-- gives it again). The store's success callback is deferred one action tick on the store window so
++-- the original close-store and coin roll-up animation plays.
++function offlinePurchase(gold, owner, success_callback)
++    local ud = UserData.instance()
++    ud:setGold(ud:getGold() + gold)
++    owner:addAction(LuaAction(0.1, function(inner) success_callback() end))
++end
+--- a/upgradeunitmenuwindow.lua
++++ b/upgradeunitmenuwindow.lua
+@@ -167,13 +167,12 @@
+         buy_gold.on_release = function(owner)
+             assets.playSound(assets.sounds.button_click_wav)
+ 
+=elided 7 ab19861e22bf5f8d9e7baec1c3771617fceb9a6ee239954dc77371879e68a94a
++            -- aodd v4 mod free-coins: the offline coin store needs no network connection
++            if chunks.iap.purchasingAvailable() then
++                self.m_coin_store = window:spawn(chunks.coinstore.spawn())
++            else
++                chunks.iap.displayPurchasingUnavailable()
++            end
+         end
+     end
+ 

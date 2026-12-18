@@ -1,0 +1,140 @@
+--- a/constants_yvkcw7pgvacbf5hgc4w2itjprkbqu2h7.lua
++++ b/constants_yvkcw7pgvacbf5hgc4w2itjprkbqu2h7.lua
+@@ -10,6 +10,65 @@
+ 
+ local screen_size = DeviceInfo.get():query( "display.size" ) 
+ 
++-- aodd v4 mod aspect-hybrid: battle (game_camera) is 320 units high and as wide as the display
++-- (more battlefield, no stretch; maingame.lua clamps the camera at the original right limit). Menus
++-- (main_menu_camera) are at most 16:9 (568.9 units, the iPhone 5 layout) with black side bars,
++-- so the 16:9 menu art is shown whole. Displays narrower than 3:2 keep the original 480 x 320.
++local aodd_aspect = screen_size.x / screen_size.y
++local aodd_game_world = v2f( math.max( 480.0, 320.0 * aodd_aspect ), 320.0 )
++local aodd_menu_world = v2f( math.max( 480.0, math.min( 320.0 * aodd_aspect, 320.0 * 16.0 / 9.0 ) ), 320.0 )
++-- a capped world narrower than the display is drawn into a centred viewport, with black side bars
++-- (touch mapping honours viewport_offset and viewport_size)
++local function aodd_viewport( world )
++	local w = math.min( screen_size.x, math.floor( screen_size.y * world.x / 320.0 + 0.5 ) )
++	return v2f( math.floor( ( screen_size.x - w ) / 2.0 ), 0.0 ), v2f( w, screen_size.y )
++end
++local aodd_menu_viewport_offset, aodd_menu_viewport_size = aodd_viewport( aodd_menu_world )
++-- only the upgrade screen (a menu) reads widescreen: it centres the scroll region (the iPhone 5
++-- layout; native-backgrounds ignores it, its 3:2 window keeps the 480 layout). No upper limit: the
++-- retina file's "<= 2:1" would put a wider menu back in the 3:2 layout.
++widescreen = ( aodd_menu_world.x / 320.0 ) >= ( 16.0 / 10.0 )
++
++-- aodd_try(mod, fn, ...): pcall that keeps the first error of each mod, in AODD_ERRORS and in the save (aodd_err_<mod>:
++-- the build id, a space, the text), where the Mods page finds it. Every mod carries this copy (tools/aodd_try.py).
++if aodd_try == nil then
++    _G.AODD_ERRORS = {}
++    local function keep_error(mod, ok, ...)
++        if not ok and AODD_ERRORS[mod] == nil then
++            local text = tostring((...))
++            AODD_ERRORS[mod] = text
++            pcall(function()
++                local data, key = UserData.instance(), "aodd_err_" .. string.gsub(mod, "-", "_")
++                local build = (AODD_MODS and AODD_MODS.build or "") .. " "
++                if string.sub(data:getValue(key) or "", 1, #build) ~= build then
++                    data:setValue(key, string.sub(build .. text, 1, 240))
++                end
++            end)
++        end
++        return ok, ...
++    end
++    _G.aodd_try = function(mod, fn, ...)
++        return keep_error(mod, pcall(fn, ...))
++    end
++end
++
++-- aodd v4 mod aspect-hybrid: the main menu castle art is 16:9 (568 x 320 units); cover wider worlds
++-- with it (scaled up, centred vertically, top and bottom cropped) instead of a strip.
++-- The 16:9 menu world is 568.9 units, so there too: the select screens fix the art to the left edge
++-- and their window is white, which showed as a white line on the right.
++-- 1.775 (art width / height) and 0.473 x 0.54 (mask size / art size) are the factors of
++-- castle_front_background and castle_front_mask in assets.lua:168-169.
++-- In a safe call: engine.lua spawnMainMenu calls this just before it spawns the main menu, so an error
++-- here would leave a black screen; on an error the art keeps its 16:9 size.
++function main_menu_overrides()
++	aodd_try( "aspect-hybrid", function()
++		local assets = engine.instance.chunks.assets
++		local k = math.max( 1.0, aodd_menu_world.x / ( 320.0 * 1.775 ) )
++		assets.textures.castle_front_background.size = v2f( 320.0 * 1.775 * k, 320.0 * k )
++		assets.textures.castle_front_mask.size = v2f( 320.0 * 1.775 * k * 0.473, 320.0 * k * 0.54 )
++	end )
++end
++
+ game_camera = {
+ 	-- scene camera info
+ 	scene = 
+@@ -17,7 +76,7 @@
+ 		viewport_offset = v2f( 0.0, 0.0 ),
+ 		viewport_size   = v2f( screen_size ),
+ 		screen_size     = v2f( screen_size ),
+-		world_size      = v2f( 480.0, 320.0 ),
++		world_size      = v2f( aodd_game_world ), -- aodd v4 mod aspect-hybrid: was v2f( 480.0, 320.0 )
+ 		clipping_planes = v2f( 500.0, -500.0 ),
+ 		scroll_speed    = 300
+ 	},
+@@ -28,7 +87,7 @@
+ 		viewport_offset = v2f( 0.0, 0.0 ),
+ 		viewport_size   = v2f( screen_size ),
+ 		screen_size     = v2f( screen_size ),
+-		world_size      = v2f( 480.0, 320.0 ),
++		world_size      = v2f( aodd_game_world ), -- aodd v4 mod aspect-hybrid: was v2f( 480.0, 320.0 )
+ 		clipping_planes = v2f( 500.0, -500.0 )
+ 	}
+ }
+@@ -37,20 +96,20 @@
+ 	-- scene camera info
+ 	scene = 
+ 	{
+=elided 2 142811869513b572c4163768dac5bd2baa4e2f921f71a0b5a64b622daa2ac27c
++		viewport_offset = v2f( aodd_menu_viewport_offset ), -- aodd v4 mod aspect-hybrid: was v2f( 0.0, 0.0 )
++		viewport_size   = v2f( aodd_menu_viewport_size ), -- aodd v4 mod aspect-hybrid: was v2f( screen_size )
+ 		screen_size     = v2f( screen_size ),
+-		world_size      = v2f( 480.0, 320.0 ),
++		world_size      = v2f( aodd_menu_world ), -- aodd v4 mod aspect-hybrid: was v2f( 480.0, 320.0 )
+ 		clipping_planes = v2f( 500.0, -500.0 )
+ 	},
+ 
+ 	-- window camera info
+ 	window = 
+ 	{
+=elided 2 142811869513b572c4163768dac5bd2baa4e2f921f71a0b5a64b622daa2ac27c
++		viewport_offset = v2f( aodd_menu_viewport_offset ), -- aodd v4 mod aspect-hybrid: was v2f( 0.0, 0.0 )
++		viewport_size   = v2f( aodd_menu_viewport_size ), -- aodd v4 mod aspect-hybrid: was v2f( screen_size )
+ 		screen_size     = v2f( screen_size ),
+-		world_size      = v2f( 480.0, 320.0 ),
++		world_size      = v2f( aodd_menu_world ), -- aodd v4 mod aspect-hybrid: was v2f( 480.0, 320.0 )
+ 		clipping_planes = v2f( 500.0, -500.0 )
+ 	}
+ }
+--- a/maingame.lua
++++ b/maingame.lua
+@@ -591,7 +591,7 @@
+ 		local size = constants.game_camera.scene.world_size.x
+ 		local diff = size - default
+ 		min_camera_x = path[1].x + (diff / 2)
+-		max_camera_x = path[#path].x
++		max_camera_x = math.max( min_camera_x, path[#path].x - (diff / 2) ) -- aodd v4 mod aspect-hybrid: mirror of min_camera_x: the right view edge stops where the original 480-wide view did (camera path end + 240 = x 1995.85); further right the map art ends (castle outside)
+ 	end
+ 
+ 
+--- a/wave_01.lua
++++ b/wave_01.lua
+@@ -137,6 +137,7 @@
+ 		arrow:addAction(SleepAction(0.5))
+ 		arrow:addAction(AlphaAction(self.fade_time, InterpAction.Lerp, 1))
+ 		tutorial.matchAnchorAtoLocalB(arrow, "TL", self.tutorial_text_window, "BR", pool.get_v3f(0, -32, 0))
++		arrow.location = pool.get_v3f( ( self.tutorial_text_window.size.x + arrow.size.x ) / 2.0 * self.game_window.size.x / 480.0, arrow.location.y, arrow.location.z ) -- aodd v4 mod aspect-hybrid: same screen fraction as in the 480-wide layout (about 89.5% of the width)
+ 
+ 		arrow = self.tutorial_text_window:spawn(SpriteActor()) --util.createWindowWithTexture(self.tutorial_text_window, assets.textures.tutorial_finger, false)
+ 		arrow.texture = "?://"..assets.textures.go_arrow.path
+@@ -145,6 +146,7 @@
+ 		arrow:addAction(SleepAction(0.5))
+ 		arrow:addAction(AlphaAction(self.fade_time, InterpAction.Lerp, 1))
+ 		tutorial.matchAnchorAtoLocalB(arrow, "TR", self.tutorial_text_window, "BL", pool.get_v3f(0, -32, 0))
++		arrow.location = pool.get_v3f( -( self.tutorial_text_window.size.x + arrow.size.x ) / 2.0 * self.game_window.size.x / 480.0, arrow.location.y, arrow.location.z ) -- aodd v4 mod aspect-hybrid: same screen fraction as in the 480-wide layout (about 10.5% of the width)
+ 
+ 		self.tutorial_text_window:addAction(AlphaAction(0.5, InterpAction.Lerp, 1))
+ 

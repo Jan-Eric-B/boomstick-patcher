@@ -1,0 +1,15 @@
+# Binary mod fmod-64ch for build-armbat-apk.sh (on by default; see mods.conf and --help).
+# One patch per line: target in the apktool decode|file offset (hex)|original bytes (hex)|new bytes (hex)|what
+# The build checks the original bytes at each offset first and stops if they differ.
+#
+# FMOD Ex 4.44.31 (libfmodex.so) keeps the number of real (software-mixed) channels in SystemI+0x567c:
+# System::setSoftwareChannels (ELF 0xa46a8 -> SystemI 0x3a8e0) writes it, only before init,
+# getSoftwareChannels (0x3a908) reads it, and SystemI::init (0x43af8) sizes the software mixer with it
+# (0x3c360 allocates one mix buffer per channel). The SystemI constructor (ELF 0x4348c, the same one
+# audio-44k patches) sets the default 32 with "mov r12,#0x20" at 0x437a0, stored by
+# "str r12,[r4,r0]" at 0x437a8 with r0 = 0x567c. libgame calls setSoftwareChannels only on the
+# Amazon Fire Phone (8), then System::init(256 virtual channels), so every other device gets 32.
+# This patch makes the default 64 ("mov r12,#0x40"). Independent of audio-44k (other offset).
+# Other counts: replace the new bytes with 30c0a0e3 (48), 80c0a0e3 (128) or 01cca0e3 (256, = the
+# virtual channel count; no point going higher).
+lib/armeabi-v7a/libfmodex.so|437a0|20c0a0e3|40c0a0e3|SystemI constructor: default software channels 32 -> 64 (mov r12,#0x20 -> #0x40)

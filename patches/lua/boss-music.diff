@@ -1,0 +1,13 @@
+--- a/assets.lua
++++ b/assets.lua
+@@ -358,7 +358,9 @@
+ 
+ 
+ function findSongByPathName(name)
+-    local uri = "music://" .. name
++    -- aodd v4 mod boss-music: 1.1.x names its songs "?://music/NAME" (1.0.x "music://NAME"), so the
++    -- old prefix never matched and every battle played in_game_1; waves.lua asks for in_game_2 on 11 waves
++    local uri = "?://music/" .. name
+     for k,v in pairs(music) do
+         if v.uri == uri then
+             return v

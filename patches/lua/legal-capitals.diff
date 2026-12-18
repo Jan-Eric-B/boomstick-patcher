@@ -1,0 +1,17 @@
+--- a/optionsmenuwindow.lua
++++ b/optionsmenuwindow.lua
+@@ -153,6 +153,14 @@
+         
+         local format = {"Gothic_Large", 18.0, pool.get_colorf(1.0, 1.0, 1.0, 1.0), 75.0, TextAlign.Center, 0.0, 5.0}
+         legal_button, legal_label = util.createButtonWithTextAndTexture(window, text, format, assets.textures.legal_button)
++        -- aodd v4 mod legal-capitals: the word in capitals, like MODS and DEBUG (German keeps Rechtliches)
++        local aodd_legal = ({en = "LEGAL", fr = "L\195\137GAL", it = "LEGALE", es = "LEGAL", pt = "LEGAL"})[engine.m_language or ""]
++        aodd_legal_word = aodd_legal -- also the title of the window of offline-legal
++        if aodd_legal then
++            local aodd_word = lstring("stat")
++            aodd_word:arg(1, aodd_legal)
++            legal_label.text = aodd_word
++        end
+         legal_button.anchor = { Anchor.Anchor_L, Anchor.Anchor_L, pool.get_v3f(0.0, 0.0, 1.0) }
+         legal_button.on_release = function(owner)
+             local ui = PlatformUIService.get()

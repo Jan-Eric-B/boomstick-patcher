@@ -1,0 +1,57 @@
+--- a/loading_game.lua
++++ b/loading_game.lua
+@@ -9,6 +9,13 @@
+ local pool      = chunks.pool
+ local util      = chunks.util
+ 
++-- aodd v4 mod loading-bars: the loading screen covers the whole display, also beside a
++-- menu viewport with side bars (nothing else draws or clears there while no game is on screen: grey noise). The
++-- scale is the menu's, so the LOADING picture keeps its size and place.
++local aodd_view = constants.main_menu_camera.window
++local aodd_world = v2f( aodd_view.world_size.x * aodd_view.screen_size.x / aodd_view.viewport_size.x,
++	aodd_view.world_size.y * aodd_view.screen_size.y / aodd_view.viewport_size.y )
++
+ LuaLoadingGame = chunks.class.new
+ {	
+ 	m_window_camera = nil,
+@@ -30,10 +37,10 @@
+ 	do
+ 		local camera = game:getWindow():spawn( OrthographicCamera() )
+ 
+=elided 2 84b2c3740c98c5b3e633ab9e81ed7984149231a0353a00bd5f7927835c705003
++		camera.viewport_offset = v2f( 0.0, 0.0 )
++		camera.viewport_size   = aodd_view.screen_size
+ 		camera.screen_size     = constants.main_menu_camera.window.screen_size
+-		camera.world_size      = constants.main_menu_camera.window.world_size
++		camera.world_size      = aodd_world
+ 		camera.clipping_planes = constants.main_menu_camera.window.clipping_planes
+ 		camera.clear_color     = constants.clear_color
+ 		camera.clear_color_on  = constants.loading_clear_color_on
+@@ -47,7 +54,7 @@
+ 	
+ 	game_window.color = colorf(0.0, 0.0, 0.0, 0.0) -- hidden but still receives input
+ 	game_window.receive_input = false
+-	game_window.size = constants.main_menu_camera.window.world_size
++	game_window.size = aodd_world
+ 	self.m_game_window = game_window
+ 	
+ 	-- Create the loading Window
+@@ -58,7 +65,7 @@
+ 		
+ 		local loading_bg = self.m_loading_actor:spawn(SpriteActor())
+ 		loading_bg.texture = "builtin://white"
+-		loading_bg.size = constants.main_menu_camera.window.world_size
++		loading_bg.size = aodd_world
+ 		loading_bg.color = colorf(0.0, 0.0, 0.0, 1.0)
+ 		loading_bg.location = pool.get_v3f(0.0, 0.0, 1.0)
+ 		
+@@ -85,6 +92,9 @@
+ end
+ 
+ function LuaLoadingGame:fadeIn(...)
++	if engine.m_root_game:getNumOwned() == 0 then -- aodd v4 mod loading-bars: the first start has no picture to fade from
++		self.m_loading_actor.color = colorf(1.0, 1.0, 1.0, 1.0)
++	end
+ 	self.m_loading_actor:addAction(LuaAction(0.0, function()
+ 		self:setHidden(false)
+ 	end))

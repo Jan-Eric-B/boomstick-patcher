@@ -1,0 +1,22 @@
+--- a/infowindow.lua
++++ b/infowindow.lua
+@@ -409,7 +409,7 @@
+ 			cost_window.size = pool.get_v2f(gold_icon.size.x * gold_icon.scale.x + cost_label.size.x * cost_label.scale.x, math.max(gold_icon.size.y * gold_icon.scale.y, cost_label.size.y * cost_label.scale.y))
+ 
+ 		--Unaffordable: show buy coins button
+-		else
++		elseif false then -- aodd v4 mod hide-buy-coins: purchases are offline, hide the "Buy coins" button
+ 			local text = lstring("buy_coins")
+ 			local format = {"Georgia Bold", 15.0, pool.get_colorf(0.93, 0.81, 0.27, 1.0), 45.0, TextAlign.Center, 0.0, 4.0, 0.0, false}
+ 			local buy_gold =  util.createButtonWithDefaultOrLocale(self.m_upgrade_window, text, format, assets.textures.buy_coins_button_locale, assets.textures.buy_coins_button)
+--- a/upgradeunitmenuwindow.lua
++++ b/upgradeunitmenuwindow.lua
+@@ -157,7 +157,7 @@
+     end
+ 
+     --the Buy Gold Button
+-    do
++    if false then -- aodd v4 mod hide-buy-coins: purchases are offline, hide the "Buy coins" button
+         local text = lstring("buy_coins")
+         local format = {"Georgia Bold", 15.0, pool.get_colorf(0.93, 0.81, 0.27, 1.0), 40.0, TextAlign.Center, -1.6, 2.5, 0.0, false}
+         local buy_gold =  util.createButtonWithDefaultOrLocale(window, text, format, assets.textures.buy_coins_button_locale, assets.textures.buy_coins_button)

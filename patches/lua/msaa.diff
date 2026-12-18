@@ -1,0 +1,60 @@
+--- a/background_sgx.lua
++++ b/background_sgx.lua
+@@ -13,6 +13,7 @@
+ 			s.location = v3f(location.x, location.y - 256 * 0.5 * size_ratio.y, location.z)
+ 			s.material = Material.default_opaque
+ 			s.texture = "?://texture/objects/world/bg_part1_bottom"
++			s.texture.wrap = TextureResource.Wrap_ClampToEdge -- aodd v4 mod msaa: no line at the tile edge
+ 			s.size = v2f(2048,512) * 0.5 * size_ratio
+ 			s.texture.filter = TextureResource.Filter_Nearest
+ 		end
+@@ -23,6 +24,7 @@
+ 			s.location = v3f(location.x, location.y + 64 * 0.5 * size_ratio.y, location.z)
+ 			s.material = Material.default_opaque
+ 			s.texture = "?://texture/objects/world/bg_part1_middle"
++			s.texture.wrap = TextureResource.Wrap_ClampToEdge -- aodd v4 mod msaa: no line at the tile edge
+ 			s.size = v2f(2048,128) * 0.5 * size_ratio
+ 			s.texture.filter = TextureResource.Filter_Nearest
+ 		end
+@@ -32,6 +34,7 @@
+ 			local s = scene:spawn(SpriteActor())
+ 			s.location = v3f(location.x, location.y + (128 + 32) * 0.5 * size_ratio.y, location.z)
+ 			s.texture = "?://texture/objects/world/bg_part1_middle_alpha"
++			s.texture.wrap = TextureResource.Wrap_ClampToEdge -- aodd v4 mod msaa: no line at the tile edge
+ 			s.size = v2f(2048,64) * 0.5 * size_ratio
+ 			s.texture.filter = TextureResource.Filter_Nearest
+ 		end
+@@ -84,6 +87,7 @@
+ 			s.location = v3f(location.x, location.y - 256 * 0.5 * size_ratio.y, location.z)
+ 			s.material = Material.default_opaque
+ 			s.texture = "?://texture/objects/world/bg_part2_bottom"
++			s.texture.wrap = TextureResource.Wrap_ClampToEdge -- aodd v4 mod msaa: no line at the tile edge
+ 			s.size = v2f(2048,512) * 0.5 * size_ratio
+ 			s.texture.filter = TextureResource.Filter_Nearest
+ 		end
+@@ -94,6 +98,7 @@
+ 			s.location = v3f(location.x, location.y + 64 * 0.5 * size_ratio.y, location.z)
+ 			s.material = Material.default_opaque
+ 			s.texture = "?://texture/objects/world/bg_part2_middle"
++			s.texture.wrap = TextureResource.Wrap_ClampToEdge -- aodd v4 mod msaa: no line at the tile edge
+ 			s.size = v2f(2048,128) * 0.5 * size_ratio
+ 			s.texture.filter = TextureResource.Filter_Nearest
+ 		end
+@@ -103,6 +108,7 @@
+ 			local s = scene:spawn(SpriteActor())
+ 			s.location = v3f(location.x, location.y + (128 + 32) * 0.5 * size_ratio.y, location.z)
+ 			s.texture = "?://texture/objects/world/bg_part2_middle_alpha"
++			s.texture.wrap = TextureResource.Wrap_ClampToEdge -- aodd v4 mod msaa: no line at the tile edge
+ 			s.size = v2f(2048,64) * 0.5 * size_ratio
+ 			s.texture.filter = TextureResource.Filter_Nearest
+ 		end
+--- a/maingame.lua
++++ b/maingame.lua
+@@ -661,6 +661,7 @@
+ 			else
+ 				background = game:getScene():spawn(SpriteActor(), spawn_data.info)
+ 				background.size = spawn_data.size
++				background.texture.wrap = TextureResource.Wrap_ClampToEdge -- aodd v4 mod msaa: no line at the wall edge
+ 
+ 			end
+ 

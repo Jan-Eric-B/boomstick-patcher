@@ -1,0 +1,38 @@
+--- a/optionsmenuwindow.lua
++++ b/optionsmenuwindow.lua
+@@ -170,7 +170,7 @@
+     do -- Intro Sequence
+         local format = {"Gothic_Large", 25.0, pool.get_colorf(1.0, 1.0, 1.0, 1.0), 250.0, TextAlign.Right, -5.0, 15.0, 0, true}
+         local intro_sequence_button, intro_text  = util.createButtonWithTextureOrLocaleText(window, lstring("options_intro"), format, assets.textures.intro_button)
+-        intro_sequence_button.anchor = { Anchor.Anchor_BR, Anchor.Anchor_R, pool.get_v3f(-10.0, -18.0, 1.0 ) }
++        intro_sequence_button.anchor = { Anchor.Anchor_BR, Anchor.Anchor_R, pool.get_v3f(-10.0, aodd_mod_on and aodd_mod_on("polished-look") and -60.0 or -18.0, 1.0 ) } -- aodd v4 mod hide-restore-purchases: lower with polished-look
+         intro_sequence_button.on_release = function(inner)
+             util.playIntroVideo( self.introStopped );
+         end
+@@ -185,7 +185,7 @@
+         local format =  {"Gothic_Large", 25.0, pool.get_colorf(1.0, 1.0, 1.0, 1.0), 250.0, TextAlign.Right, -5.0, 15.0, 0, true}
+         local credits_button, credits_text = util.createButtonWithTextureOrLocaleText(window, lstring("options_credits"), format, assets.textures.credits_button)
+ 
+-        credits_button.anchor = { Anchor.Anchor_BR, Anchor.Anchor_R, pool.get_v3f(-10.0, -64.0, 1.0 ) }
++        credits_button.anchor = { Anchor.Anchor_BR, Anchor.Anchor_R, pool.get_v3f(-10.0, aodd_mod_on and aodd_mod_on("polished-look") and -106.0 or -64.0, 1.0 ) } -- aodd v4 mod hide-restore-purchases: lower with polished-look
+         credits_button.on_release = function(inner)
+             assets.playSound(assets.sounds.button_click_wav)
+             engine:spawnCreditsMenu()
+@@ -201,7 +201,7 @@
+         local format =  {"Gothic_Large", 25.0, pool.get_colorf(1.0, 1.0, 1.0, 1.0), 250.0, TextAlign.Right, -5.0, 15.0, 0, true}
+         local reset_data_button, reset_text = util.createButtonWithTextureOrLocaleText(window, lstring("options_reset_game"), format, assets.textures.reset_game_button)
+ 
+-        reset_data_button.anchor = { Anchor.Anchor_BR, Anchor.Anchor_R, pool.get_v3f(-10.0, -112.0, 1.0 ) }
++        reset_data_button.anchor = { Anchor.Anchor_BR, Anchor.Anchor_R, pool.get_v3f(-10.0, aodd_mod_on and aodd_mod_on("polished-look") and -154.0 or -112.0, 1.0 ) } -- aodd v4 mod hide-restore-purchases: lower with polished-look
+         reset_data_button.on_release = function(inner)
+ 
+             local popup = window:spawn( chunks.options_reset_popup.spawn() )
+@@ -220,7 +220,7 @@
+         end
+     end
+ 
+-    do -- Restore Purchases Button
++    if false then -- Restore Purchases Button -- aodd v4 mod hide-restore-purchases: no store account offline, button hidden
+         local format =  {"Gothic_Large", 25.0, pool.get_colorf(1.0, 1.0, 1.0, 1.0), 275.0, TextAlign.Right, -5.0, 15.0, 0, true}
+         local restore_button, restore_text = util.createButtonWithTextureOrLocaleText(window, lstring("options_restore_purchases"), format, assets.textures.restore_purchases_button)
+ 

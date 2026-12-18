@@ -1,0 +1,31 @@
+--- a/engine.lua
++++ b/engine.lua
+@@ -371,7 +371,7 @@
+ 
+         local seconds_to_ad = game_service:getTimeToIncentAd()
+ 
+-        if( seconds_to_ad > 0 ) then
++        if false then -- aodd v4 mod no-free-coins-ad: no "free coins video is ready" reminder notification
+             local title = lstring("play")
+             local body = lstring("ash_needs_upgrades")
+             local params = {}
+--- a/upgradeunitmenuwindow.lua
++++ b/upgradeunitmenuwindow.lua
+@@ -354,7 +354,7 @@
+     local game_service = GameService.get()
+ 
+     -- If the timer has expired
+-    if ( ( not self.m_is_watching_ad ) and game_service:shouldDisplayIncentAd() ) then 
++    if false then -- aodd v4 mod no-free-coins-ad: no "Free coins" video button, video ads are offline (button teardown kept below)
+ 
+         -- Start preloading the ads.
+         ad_view_callback_handle = chunks.incent_ads.preloadAd("postroll", function()
+@@ -399,7 +399,7 @@
+         end)
+     else
+         -- If the button exists, destroy it
+-        if( self.m_incent_ad_button ) then
++        if( self.m_incent_ad_button and self.m_incent_ad_button ~= true ) then -- aodd v4 mod no-free-coins-ad: was if( self.m_incent_ad_button ): Continue stores true there
+             self.m_incent_ad_button:addAction(AlphaAction(0.2, InterpAction.Smooth, 0.0))
+             self.m_incent_ad_button:addAction(DestroyAction(0))
+             self.m_incent_ad_button = nil

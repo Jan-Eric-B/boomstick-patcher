@@ -1,0 +1,22 @@
+# Binary mod font-kerning for build-armbat-apk.sh (on by default; see mods.conf and --help).
+# One patch per line: target in the apktool decode|file offset (hex)|original bytes (hex)|new bytes (hex)|what
+# The build checks the original bytes at each offset first and stops if they differ.
+#
+# Four fonts of the game have pair kerning in their table GPOS, whose only feature is kern; none has a legacy kern
+# table: Roboto-Bold (text styles Helvetica-Bold and Debug Font), DroidSerif-Bold (Georgia Bold and the three Gothic
+# styles), DroidSans-Bold (Helvetica Bold Oblique) and Roboto-Regular (Helvetica). The engine shapes text with
+# HarfBuzz at run time and applies that kerning about ten times too strong on a modern screen, so letters collide
+# ("BUILT IN", "Arrow Volley") and a comma or full stop after w or y disappears. Per font, the patch renames the
+# table in the font's directory from GPOS to GPOX, a tag no program knows, so the engine finds no kerning and sets
+# every letter at its normal width. The directory stays sorted by tag; the second line corrects the checksum of the
+# whole file (head.checkSumAdjustment, minus the 5 the tag grew). Glyphs, widths and all other tables stay as they
+# are. ARIALUNI has no kerning and is not touched. No font data is stored here.
+# Checked in all languages: tests/font_kerning_test.py
+assets/assets.archondb/Roboto-Bold-fyndlhy26uosgtn2e3csgvvtztmagu7y.ttf|1c|47504f53|47504f58|table directory: tag GPOS -> GPOX (no reader finds it)
+assets/assets.archondb/Roboto-Bold-fyndlhy26uosgtn2e3csgvvtztmagu7y.ttf|124|d3fed13e|d3fed139|table head: checkSumAdjustment for the changed tag
+assets/assets.archondb/DroidSans-Bold-k7zljxdjwwom6xiy2qdyjvhjnbjwbbal.ttf|2c|47504f53|47504f58|table directory: tag GPOS -> GPOX (no reader finds it)
+assets/assets.archondb/DroidSans-Bold-k7zljxdjwwom6xiy2qdyjvhjnbjwbbal.ttf|134|7254386f|7254386a|table head: checkSumAdjustment for the changed tag
+assets/assets.archondb/DroidSerif-Bold-y5l2goetgjjop4aujvwdq5xee5dprwnc.ttf|1c|47504f53|47504f58|table directory: tag GPOS -> GPOX (no reader finds it)
+assets/assets.archondb/DroidSerif-Bold-y5l2goetgjjop4aujvwdq5xee5dprwnc.ttf|124|a72c1b2e|a72c1b29|table head: checkSumAdjustment for the changed tag
+assets/assets.archondb/Roboto-Regular-t4tvbks7fqgseavvfujkg2i32fxcmjrq.ttf|1c|47504f53|47504f58|table directory: tag GPOS -> GPOX (no reader finds it)
+assets/assets.archondb/Roboto-Regular-t4tvbks7fqgseavvfujkg2i32fxcmjrq.ttf|124|589f3d14|589f3d0f|table head: checkSumAdjustment for the changed tag

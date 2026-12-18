@@ -1,0 +1,138 @@
+--- a/smali/com/backflipstudios/android/aodd/GameActivity.smali
++++ b/smali/com/backflipstudios/android/aodd/GameActivity.smali
+@@ -3,7 +3,82 @@
+ .source "GameActivity.java"
+ 
+ 
++# static fields
++# aodd v4 mod skip-logos: 0 = not decided yet, 1 = show the logos (first launch), 2 = skip them
++.field private static aoddLogoState:I
++
++
+ # direct methods
++# aodd v4 mod skip-logos: the MGM and Backflip splash logos (3 s each, before the engine even starts)
++# show on the first launch only (flag file aodd_skip_logos in getFilesDir(): Armbat keeps SharedPreferences
++# in its private storage, a file in the guest files folder can be reset by deleting it). Later launches get
++# a one-entry black splash with a 1 ms delay: the splash path still runs (so onApplicationLaunch is still
++# sent, as in the original), but there is no image-change runnable that could race the 1 ms timer.
++.method private aoddSkipLogos()Z
++    .locals 4
++
++    sget v0, Lcom/backflipstudios/android/aodd/GameActivity;->aoddLogoState:I
++
++    if-nez v0, :cond_decided
++
++    invoke-virtual {p0}, Lcom/backflipstudios/android/aodd/GameActivity;->getFilesDir()Ljava/io/File;
++
++    move-result-object v1
++
++    new-instance v2, Ljava/io/File;
++
++    const-string v3, "aodd_skip_logos"
++
++    invoke-direct {v2, v1, v3}, Ljava/io/File;-><init>(Ljava/io/File;Ljava/lang/String;)V
++
++    invoke-virtual {v2}, Ljava/io/File;->exists()Z
++
++    move-result v3
++
++    if-eqz v3, :cond_first
++
++    const/4 v0, 0x2
++
++    goto :goto_store
++
++    :cond_first
++    const/4 v0, 0x1
++
++    :try_start_0
++    invoke-virtual {v2}, Ljava/io/File;->createNewFile()Z
++    :try_end_0
++    .catch Ljava/lang/Exception; {:try_start_0 .. :try_end_0} :catch_0
++
++    :goto_store
++    sput v0, Lcom/backflipstudios/android/aodd/GameActivity;->aoddLogoState:I
++
++    :cond_decided
++    const/4 v1, 0x2
++
++    if-ne v0, v1, :cond_show
++
++    const/4 v0, 0x1
++
++    return v0
++
++    :cond_show
++    const/4 v0, 0x0
++
++    return v0
++
++    # no flag file: the logos will show at every start, so say why in the log
++    :catch_0
++    move-exception v1
++
++    const-string v2, "aodd"
++
++    const-string v3, "skip-logos: the flag file could not be written, the logos stay"
++
++    invoke-static {v2, v3, v1}, Landroid/util/Log;->w(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I
++
++    goto :goto_store
++.end method
++
+ .method public constructor <init>()V
+     .locals 0
+ 
+@@ -21,6 +96,17 @@
+ 
+     .prologue
+     .line 34
++    invoke-direct {p0}, Lcom/backflipstudios/android/aodd/GameActivity;->aoddSkipLogos()Z
++
++    move-result v0
++
++    if-eqz v0, :cond_0
++
++    const/4 v0, 0x1
++
++    return v0
++
++    :cond_0
+     const/16 v0, 0xbb8
+ 
+     return v0
+@@ -31,6 +117,21 @@
+ 
+     .prologue
+     .line 28
++    invoke-direct {p0}, Lcom/backflipstudios/android/aodd/GameActivity;->aoddSkipLogos()Z
++
++    move-result v0
++
++    if-eqz v0, :cond_0
++
++    const/4 v0, 0x1
++
++    new-array v0, v0, [I
++
++    fill-array-data v0, :array_1
++
++    return-object v0
++
++    :cond_0
+     const/4 v0, 0x2
+ 
+     new-array v0, v0, [I
+@@ -46,6 +147,12 @@
+         0x7f020077
+         0x7f02004c
+     .end array-data
++
++    # aodd v4 mod skip-logos: android.R.color.black (one black splash entry instead of the two logos)
++    :array_1
++    .array-data 4
++        0x0106000c
++    .end array-data
+ .end method
+ 
+ .method protected isTranslucent()Z

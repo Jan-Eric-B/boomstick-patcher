@@ -1,0 +1,84 @@
+--- a/infowindow.lua
++++ b/infowindow.lua
+@@ -360,6 +360,13 @@
+ 			local quotations = lstring("quotations")
+ 			quotations:arg(1, lstring(name .. "_flavor"))
+ 			local flavor_label = util.createMultiLineLabel(self.m_upgrade_window, quotations, {flavor_font, flavor_font_size, pool.get_colorf(1, 1, 1, 1)}, 275, 275)
++			-- aodd v4 mod text-fit: a quote that would touch the text above it is drawn smaller
++			local aodd_room = self.m_upgrade_window.size.y - (icon.size.y + padding_size * 2 + border_height) - description_label.size.y - (padding_size * 2 + border_width)
++			while flavor_label.size.y + 4.5 > aodd_room and flavor_font_size > 10 do
++				flavor_font_size = flavor_font_size - 1
++				flavor_label:destroy()
++				flavor_label = util.createMultiLineLabel(self.m_upgrade_window, quotations, {flavor_font, flavor_font_size, pool.get_colorf(1, 1, 1, 1)}, 275, 275)
++			end
+ 			flavor_label.anchor = {Anchor.Anchor_B, Anchor.Anchor_B, pool.get_v3f(0, padding_size * 2 + border_width, 1)}
+ 		end
+ 	end
+--- a/maingamewindow.lua
++++ b/maingamewindow.lua
+@@ -265,7 +265,8 @@
+ 
+ 			do -- Upgrade Pop Out
+ 				local text = lstring("upgrade")
+-				local format = {"Helvetica-Bold", 18.0, pool.get_colorf(0.2, 0.2, 1.0, 1.0), 62.0, TextAlign.Right, -13.0, 2.0, 0.4, false, false}
++				local format = {"Helvetica-Bold", 18.0, pool.get_colorf(0.2, 0.2, 1.0, 1.0), 60.0, TextAlign.Right, -13.0, 2.0, 0.4, false, false} -- aodd v4 mod text-fit: max_width 62 before
++				format.localization_scaling_limit = 0.3 -- the default 0.5 left long words wider than max_width, under the button
+ 				local upgrade_bar = util.createButtonWithDefaultOrLocale(self.m_smithy_button, text, format, assets.textures.smithy_upgrade_bar_locale, assets.textures.smithy_upgrade_bar)
+ 				upgrade_bar.anchor = {Anchor.Anchor_L, Anchor.Anchor_L, pool.get_v3f(11.0, 10.0, -2.0)}
+ 
+--- a/optionsmenuwindow.lua
++++ b/optionsmenuwindow.lua
+@@ -237,6 +237,11 @@
+     if #text_button_controls > 1 then
+         util.unifyTextHeight(text_button_controls)
+     end
++    for _, aodd_text in ipairs(text_button_controls) do -- aodd v4 mod text-fit: the touch area covers the text (it lay below)
++        local aodd_button = aodd_text:getOwner()
++        aodd_text.anchor = { Anchor.Anchor_R, Anchor.Anchor_R, pool.get_v3f(-5.0, aodd_button.size.y * 0.5 + 15.0 - 20.0, 0.1) }
++        aodd_button.size = pool.get_v2f(aodd_button.size.x, 40.0)
++    end
+ 
+     --Endless Mode Score
+     if util.isEndlessModeUnlocked() == true then
+--- a/unlockedmenuwindow.lua
++++ b/unlockedmenuwindow.lua
+@@ -130,12 +130,14 @@
+ 		description_label.anchor = {Anchor.Anchor_T, Anchor.Anchor_T, pool.get_v3f(0, -(icon.size.y + padding_size * 2 + border_height), 1)}
+ 
+ 		--'Must Buy' text
++		local aodd_above = description_label.size.y -- aodd v4 mod text-fit: with the must-buy line
+ 		if load.getStat(unlocked_item.chunk_name, unlocked_item.name, "unit_type") == ("Castle Upgrade") then
+ 			local must_buy_label = description_label:spawn(Text())
+ 			local format = {description_font, description_font_size, must_buy_font_color}
+ 			must_buy_label.style = format[1]
+ 			must_buy_label.options = {height = format[2], max_width = 270, align = TextAlign.Center}
+ 			must_buy_label.text = lstring("must_buy") --"*Must buy to use"
++			aodd_above = aodd_above + must_buy_label.size.y
+ 			must_buy_label.anchor = {Anchor.Anchor_T, Anchor.Anchor_B, pool.get_v3f(0, 0, 1)}
+ 		end
+ 
+@@ -145,6 +147,13 @@
+ 			local quoted_flavor_text = lstring("quotations")
+ 			quoted_flavor_text:arg(1, flavor_text)
+ 			local flavor_label = util.createMultiLineLabel(unlocked_window, quoted_flavor_text,{flavor_font, flavor_font_size, pool.get_colorf(1, 1, 1, 1)}, 275, 275)
++			-- aodd v4 mod text-fit: a quote that would touch the text above it is drawn smaller
++			local aodd_room = unlocked_window.size.y - (icon.size.y + padding_size * 2 + border_height) - aodd_above - (padding_size * 2 + border_width)
++			while flavor_label.size.y + 4.5 > aodd_room and flavor_font_size > 10 do
++				flavor_font_size = flavor_font_size - 1
++				flavor_label:destroy()
++				flavor_label = util.createMultiLineLabel(unlocked_window, quoted_flavor_text, {flavor_font, flavor_font_size, pool.get_colorf(1, 1, 1, 1)}, 275, 275)
++			end
+ 			flavor_label.anchor = {Anchor.Anchor_B, Anchor.Anchor_B, pool.get_v3f(0, padding_size * 2 + border_width, 1)}
+ 		end
+ 
+--- a/util.lua
++++ b/util.lua
+@@ -245,7 +245,7 @@
+ 
+ 	label.options = options
+  	label.color = format[3]
+- 	local original_color = format[3]
++ 	local original_color = colorf(format[3].r, format[3].g, format[3].b, format[3].a) -- aodd v4 mod text-fit: a copy, the pool colour changes
+ 	scale_button = format[9] or false
+ 
+ 	local text_offset_x = format[6] or 0.0

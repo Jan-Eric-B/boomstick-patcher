@@ -1,0 +1,23 @@
+--- a/maingamewindow.lua
++++ b/maingamewindow.lua
+@@ -637,7 +637,8 @@
+ 		-- check for rating after wave 14, 29 and 44 (wave number has already been incremented at this point)
+ 		local current_wave = UserData.instance():getCurrentWave()
+ 		if current_wave == 15 or current_wave == 30 or current_wave == 45 then
+-			self:showRatingDialog()
++			-- aodd v4 mod no-rating-prompt: no "rate this app" dialog (the app is delisted)
++			-- self:showRatingDialog()
+ 		end
+ 		
+ 	else
+@@ -845,7 +846,9 @@
+ 		if team == GameObject.TEAM_ALLY then
+ 			local current_wave = UserData.instance():getCurrentWave()
+ 			if util.table.simpleFind(globals.ratings_dialog_levels, current_wave - 1) ~= nil then
+-				events.on_ratings_dialog()
++				-- aodd v4 mod no-rating-prompt: GameEventContext and GameBridge are gone from libgame 1.1.1:
++				-- this call raised a Lua error after the victories of waves 14, 29 and 44
++				-- events.on_ratings_dialog()
+ 			end
+ 		end
+ 	end

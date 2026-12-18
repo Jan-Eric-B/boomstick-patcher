@@ -1,0 +1,14 @@
+# Binary mod audio-44k for build-armbat-apk.sh (on by default; see mods.conf and --help).
+# One patch per line: target in the apktool decode|file offset (hex)|original bytes (hex)|new bytes (hex)|what
+# The build checks the original bytes at each offset first and stops if they differ.
+#
+# FMOD Ex 4.44.31 (libfmodex.so, getVersion returns 0x00044431) mixes in software at the rate stored
+# in SystemI+0x55c. The SystemI constructor (ELF 0x4348c, called only from FMOD_System_Create) sets
+# it to 24000 with "movw r3,#0x5dc0; str r3,[r4,#0x55c]" at 0x43974. libgame never calls
+# System::setSoftwareFormat (the only other writer), and the OpenSL ES output's init (ELF 0xafec0
+# -> 0xafb00) uses that rate as is (samplesPerSec = rate * 1000), so the OpenSL player Armbat
+# forwards runs at 24000 Hz. This patch makes the default 44100 ("movw r3,#0xac44"): 162 of the
+# 179 game sounds, all music included, are 44.1 kHz, so FMOD plays them at ratio 1 and only
+# AudioFlinger resamples (44.1 -> 48 kHz), as it already does today (24 -> 48 kHz).
+# DSP buffer stays FMOD's default 512 samples x 4 (11.6 ms per block, 46 ms queued at 44.1 kHz).
+lib/armeabi-v7a/libfmodex.so|43974|c03d05e3|443c0ae3|SystemI constructor: default mix rate 24000 -> 44100 (movw r3,#0x5dc0 -> #0xac44)

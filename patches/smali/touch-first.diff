@@ -1,0 +1,128 @@
+--- a/smali/com/backflipstudios/bf_core/application/BFSEngine.smali
++++ b/smali/com/backflipstudios/bf_core/application/BFSEngine.smali
+@@ -252,6 +252,116 @@
+ .end method
+ 
+ 
++# aodd v4 mod touch-first: the same event loop as the end of onDrawFrame, called just before
++# nativeUpdate, so a touch reaches the engine in the frame it arrives instead of the next one.
++# The original loop after nativeUpdate stays (it delivers events that arrive during the update).
++# Lock order m_lifeLock then m_eventLock already exists (onDrawFrame -> clearInputEvents).
++.method private aoddDrainEvents()V
++    .locals 15
++
++    const/4 v14, 0x1
++
++    iget-object v12, p0, Lcom/backflipstudios/bf_core/application/BFSEngine;->m_eventLock:Ljava/lang/Object;
++
++    monitor-enter v12
++
++    :try_start_0
++    iget-object v2, p0, Lcom/backflipstudios/bf_core/application/BFSEngine;->m_events:Ljava/util/ArrayList;
++
++    invoke-virtual {v2}, Ljava/util/ArrayList;->iterator()Ljava/util/Iterator;
++
++    move-result-object v13
++
++    :goto_0
++    invoke-interface {v13}, Ljava/util/Iterator;->hasNext()Z
++
++    move-result v2
++
++    if-eqz v2, :cond_done
++
++    invoke-interface {v13}, Ljava/util/Iterator;->next()Ljava/lang/Object;
++
++    move-result-object v8
++
++    check-cast v8, Lcom/backflipstudios/bf_core/application/BFSEngine$Event;
++
++    iget v2, v8, Lcom/backflipstudios/bf_core/application/BFSEngine$Event;->m_eventType:I
++
++    if-nez v2, :cond_not_touch
++
++    move-object v10, v8
++
++    check-cast v10, Lcom/backflipstudios/bf_core/application/BFSEngine$TouchEvent;
++
++    iget v2, v10, Lcom/backflipstudios/bf_core/application/BFSEngine$TouchEvent;->m_touchType:I
++
++    iget v3, v10, Lcom/backflipstudios/bf_core/application/BFSEngine$TouchEvent;->m_touchID:I
++
++    iget v4, v10, Lcom/backflipstudios/bf_core/application/BFSEngine$TouchEvent;->m_touchX:F
++
++    iget v5, v10, Lcom/backflipstudios/bf_core/application/BFSEngine$TouchEvent;->m_touchY:F
++
++    iget-wide v6, v10, Lcom/backflipstudios/bf_core/application/BFSEngine$TouchEvent;->m_dt:J
++
++    invoke-static/range {v2 .. v7}, Lcom/backflipstudios/bf_core/jni/NativeBridge;->nativeOnTouchEvent(IIFFJ)V
++
++    goto :goto_0
++
++    :cond_not_touch
++    if-ne v2, v14, :cond_not_key
++
++    move-object v9, v8
++
++    check-cast v9, Lcom/backflipstudios/bf_core/application/BFSEngine$KeyEvent;
++
++    iget v2, v9, Lcom/backflipstudios/bf_core/application/BFSEngine$KeyEvent;->m_keyType:I
++
++    iget v3, v9, Lcom/backflipstudios/bf_core/application/BFSEngine$KeyEvent;->m_keyCode:I
++
++    iget-wide v4, v9, Lcom/backflipstudios/bf_core/application/BFSEngine$KeyEvent;->m_dt:J
++
++    invoke-static {v2, v3, v4, v5}, Lcom/backflipstudios/bf_core/jni/NativeBridge;->nativeOnKeyEvent(IIJ)V
++
++    goto :goto_0
++
++    :cond_not_key
++    const/4 v3, 0x2
++
++    if-ne v2, v3, :goto_0
++
++    move-object v11, v8
++
++    check-cast v11, Lcom/backflipstudios/bf_core/application/BFSEngine$WindowEvent;
++
++    iget-boolean v2, v11, Lcom/backflipstudios/bf_core/application/BFSEngine$WindowEvent;->m_hasFocus:Z
++
++    invoke-static {v2}, Lcom/backflipstudios/bf_core/jni/NativeBridge;->nativeOnWindowEvent(Z)V
++
++    goto :goto_0
++
++    :cond_done
++    iget-object v2, p0, Lcom/backflipstudios/bf_core/application/BFSEngine;->m_events:Ljava/util/ArrayList;
++
++    invoke-virtual {v2}, Ljava/util/ArrayList;->clear()V
++
++    monitor-exit v12
++    :try_end_0
++    .catchall {:try_start_0 .. :try_end_0} :catchall_0
++
++    return-void
++
++    :catchall_0
++    move-exception v2
++
++    :try_start_1
++    monitor-exit v12
++    :try_end_1
++    .catchall {:try_start_1 .. :try_end_1} :catchall_0
++
++    throw v2
++.end method
++
++
+ # virtual methods
+ .method public detachGameView()V
+     .locals 2
+@@ -427,6 +537,8 @@
+ 
+     .line 233
+     :cond_2
++    invoke-direct {p0}, Lcom/backflipstudios/bf_core/application/BFSEngine;->aoddDrainEvents()V
++
+     invoke-static {}, Lcom/backflipstudios/bf_core/jni/NativeBridge;->nativeUpdate()V
+ 
+     .line 234

@@ -1,0 +1,36 @@
+--- a/mainmenuwindow.lua
++++ b/mainmenuwindow.lua
+@@ -125,7 +125,7 @@
+     
+     -- Privacy Policy Button
+     local privacy_button
+-    do
++    if false then -- aodd v4 mod hide-dead-links: the privacy-policy page (backflipstudios.com) is gone (HTTP 404), button hidden
+         privacy_button = util.createButtonWithTexture(window, assets.textures.privacy_button)
+         privacy_button.location = pool.get_v3f(0.0, 0.0, 200.0)
+         
+@@ -144,9 +144,11 @@
+         end
+     end
+     
+=elided 3 9715b585c3b1428402135906170caceee7676d24c3a63d64f8683c7ffe0475cb
++    if privacy_button then -- aodd v4 mod hide-dead-links: label only when the button exists
++        local sprite = privacy_button:spawn(SpriteActor())
++        assets.setTexture(sprite, assets.textures.privacy_button_text)
++        sprite.location = pool.get_v3f(0, 0, 1)
++    end
+ 
+      -- More Games Button
+     local more_games_button
+@@ -204,8 +206,10 @@
+         util.snapRight(options_button, world_size, snap_right_offset - 6)
+         if more_games_button ~= nil then
+             util.snapAboveOther(options_button, more_games_button, -6);
+-        else
++        elseif privacy_button ~= nil then -- aodd v4 mod hide-dead-links: was a plain else
+             util.snapAboveOther(options_button, privacy_button, -6);
++        else
++            util.snapBottom(options_button, world_size, 5) -- aodd v4 mod hide-dead-links: Options takes the privacy button's place
+         end
+         options_button.on_release = function (button)
+             if GameEngineLuaTable.BuildInfo.isDemo == false then

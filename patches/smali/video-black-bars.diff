@@ -1,0 +1,14 @@
+--- a/smali/com/backflipstudios/bf_ui/VideoActivity.smali
++++ b/smali/com/backflipstudios/bf_ui/VideoActivity.smali
+@@ -263,6 +263,11 @@
+ 
+     invoke-direct {v1, p0}, Landroid/widget/RelativeLayout;-><init>(Landroid/content/Context;)V
+ 
++    # aodd v4 mod video-black-bars: opaque black behind the video (Armbat's window is #0a0b0c)
++    const/high16 v6, -0x1000000
++
++    invoke-virtual {v1, v6}, Landroid/widget/RelativeLayout;->setBackgroundColor(I)V
++
+     .line 84
+     .local v1, "layout":Landroid/widget/RelativeLayout;
+     new-instance v6, Landroid/widget/VideoView;

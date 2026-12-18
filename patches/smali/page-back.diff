@@ -1,0 +1,74 @@
+--- a/smali/com/backflipstudios/bf_ui/WebViewActivity.smali
++++ b/smali/com/backflipstudios/bf_ui/WebViewActivity.smali
+@@ -2,6 +2,9 @@
+ .super Landroid/app/Activity;
+ .source "WebViewActivity.java"
+ 
++# interfaces
++.implements Ljava/lang/Runnable;
++
+ 
+ # annotations
+ .annotation system Ldalvik/annotation/MemberClasses;
+@@ -63,6 +66,61 @@
+ 
+ 
+ # virtual methods
++# aodd v4 mod page-back: Back closes the page, also where Android does not do it by itself
++.method public dispatchKeyEvent(Landroid/view/KeyEvent;)Z
++    .locals 2
++    invoke-virtual {p1}, Landroid/view/KeyEvent;->getKeyCode()I
++    move-result v0
++    const/4 v1, 0x4
++    if-eq v0, v1, :cond_back
++    invoke-super {p0, p1}, Landroid/app/Activity;->dispatchKeyEvent(Landroid/view/KeyEvent;)Z
++    move-result v0
++    return v0
++    :cond_back
++    invoke-virtual {p1}, Landroid/view/KeyEvent;->getAction()I
++    move-result v0
++    const/4 v1, 0x1
++    if-ne v0, v1, :cond_done
++    invoke-virtual {p1}, Landroid/view/KeyEvent;->isCanceled()Z
++    move-result v0
++    if-nez v0, :cond_done
++    invoke-virtual {p0}, Lcom/backflipstudios/bf_ui/WebViewActivity;->onBackPressed()V
++    :cond_done
++    const/4 v0, 0x1
++    return v0
++.end method
++
++# 450 ms after the last Back: one press can arrive twice, and the second must not reach the game
++.method public onBackPressed()V
++    .locals 3
++    invoke-virtual {p0}, Lcom/backflipstudios/bf_ui/WebViewActivity;->getWindow()Landroid/view/Window;
++    move-result-object v0
++    invoke-virtual {v0}, Landroid/view/Window;->getDecorView()Landroid/view/View;
++    move-result-object v0
++    invoke-virtual {v0, p0}, Landroid/view/View;->removeCallbacks(Ljava/lang/Runnable;)Z
++    const-wide/16 v1, 0x1c2
++    invoke-virtual {v0, p0, v1, v2}, Landroid/view/View;->postDelayed(Ljava/lang/Runnable;J)Z
++    return-void
++.end method
++
++.method public run()V
++    .locals 0
++    invoke-virtual {p0}, Lcom/backflipstudios/bf_ui/WebViewActivity;->finish()V
++    return-void
++.end method
++
++# not while another app is in front: the end of the page starts the game again, with its sound
++.method protected onPause()V
++    .locals 1
++    invoke-virtual {p0}, Lcom/backflipstudios/bf_ui/WebViewActivity;->getWindow()Landroid/view/Window;
++    move-result-object v0
++    invoke-virtual {v0}, Landroid/view/Window;->getDecorView()Landroid/view/View;
++    move-result-object v0
++    invoke-virtual {v0, p0}, Landroid/view/View;->removeCallbacks(Ljava/lang/Runnable;)Z
++    invoke-super {p0}, Landroid/app/Activity;->onPause()V
++    return-void
++.end method
++
+ .method protected onCreate(Landroid/os/Bundle;)V
+     .locals 10
+     .param p1, "bundle"    # Landroid/os/Bundle;

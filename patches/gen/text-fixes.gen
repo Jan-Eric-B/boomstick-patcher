@@ -1,0 +1,7 @@
+# Generated-set mod text-fixes for build-armbat-apk.sh (a default; see mods.conf and --help).
+# One line: converter in tools/|target folder in the decode|source role(s) or -|tested table next to this file|converter args or -|what
+# Source -: none. tools/text_fixes.py corrects the string files of your own 1.1.1 APK after the decode and writes them
+# back under their own names. text-fixes.tsv holds the edits: language, id of the text, the words to find, the words to
+# put there. Each edit must match exactly once, else the build stops and names the text. No text file of the game is
+# stored in patches/.
+text_fixes.py|assets/assets.archondb|-|text-fixes.tsv|-|the texts of your own 1.1.1 APK

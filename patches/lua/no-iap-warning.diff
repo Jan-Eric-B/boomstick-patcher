@@ -1,0 +1,11 @@
+--- a/mainmenuwindow.lua
++++ b/mainmenuwindow.lua
+@@ -470,7 +470,7 @@
+ 
+      -- IAP Warning
+     local has_seen_iap_warning = UserData.instance().iap_warning
+-    if not has_seen_iap_warning then
++    if false then -- aodd v4 mod no-iap-warning: no first-launch "purchases cost real money" dialog, purchases are offline
+         print("Running IAP warning task")
+         local ui = PlatformUIService.get()
+         if ui ~= nil then

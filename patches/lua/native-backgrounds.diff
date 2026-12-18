@@ -1,0 +1,72 @@
+--- a/optionsmenuwindow.lua
++++ b/optionsmenuwindow.lua
+@@ -14,6 +14,17 @@
+ 
+ local DEBUG_RELEASE_ENABLED = false
+ 
++-- aodd v4 mod native-backgrounds: the screen's window (its layout area: every button is anchored to it) is
++-- the 480 x 320 background at its 3:2 shape, centred in the menu world, and the background fills it unstretched.
++-- The menu world (main_menu_camera) is 480 x 320 up to 3:2 displays, 568.9 x 320 at 16:9 or with
++-- aspect-16x9 / aspect-hybrid, up to the display aspect with aspect; beside the window it stays black.
++local function aodd_bg_size(window_size)
++    local kx = window_size.x / 480.0
++    local ky = window_size.y / 320.0
++    local k = math.min(kx, ky)
++    return v2f(480.0 * k, 320.0 * k)
++end
++
+ LuaOptionsMenuWindow = chunks.class.new
+ {
+     m_current_wave_label = nil,
+@@ -27,7 +38,7 @@
+ 
+ function LuaOptionsMenuWindow:created(window)
+     window.hidden = true
+-    window.size = constants.main_menu_camera.window.world_size
++    window.size = aodd_bg_size(constants.main_menu_camera.window.world_size) -- aodd v4 mod native-backgrounds: was the whole menu world (the background is stretched to window.size)
+ 
+     -- Background
+     local background = window:spawn(Window())
+--- a/upgradeunitmenuwindow.lua
++++ b/upgradeunitmenuwindow.lua
+@@ -45,9 +45,21 @@
+ -- The spawner.
+ spawn = chunks.class.spawner( Window, LuaUpgradeUnitMenuWindow )
+ 
++-- aodd v4 mod native-backgrounds: the screen's window (its layout area: every button is anchored to it) is
++-- the 480 x 320 background at its 3:2 shape, centred in the menu world, and the background fills it unstretched.
++-- The menu world (main_menu_camera) is 480 x 320 up to 3:2 displays, 568.9 x 320 at 16:9 or with
++-- aspect-16x9 / aspect-hybrid, up to the display aspect with aspect; beside the window it stays black.
++local function aodd_bg_size(window_size)
++    local kx = window_size.x / 480.0
++    local ky = window_size.y / 320.0
++    local k = math.min(kx, ky)
++    return v2f(480.0 * k, 320.0 * k)
++end
++
+ function LuaUpgradeUnitMenuWindow:created(window)
+     m_window = window
+-    window.size = constants.main_menu_camera.window.world_size
++    window.size = aodd_bg_size(constants.main_menu_camera.window.world_size) -- aodd v4 mod native-backgrounds: was the whole menu world (the background is stretched to window.size)
++    local aodd_widescreen = false -- aodd v4 mod native-backgrounds: the window is always 3:2 (aodd_bg_size), so the original 480 layout, never the iPhone 5 one (constants.widescreen)
+     if ( engine.m_default_language_used ) then
+         window.texture = "?://texture/UI/menu/upgrade/upgrade_background"
+     else
+@@ -94,7 +106,7 @@
+                                         }
+             local upgrades_text = util.createText(window, "UPGRADES", "Georgia Bold", text_options, {x = 0.0, y = 5.0})
+             --upgrades_text.anchor = {Anchor.Anchor_L, Anchor.Anchor_L, pool.get_v3f(constants.widescreen and 200 or 250, 147, 0.5)}
+-            upgrades_text.anchor = {Anchor.Anchor_R, Anchor.Anchor_R, pool.get_v3f(constants.widescreen and -100 or -75, 147, 0.5)}
++            upgrades_text.anchor = {Anchor.Anchor_R, Anchor.Anchor_R, pool.get_v3f(aodd_widescreen and -100 or -75, 147, 0.5)} -- aodd v4 mod native-backgrounds: was constants.widescreen
+         end
+     end
+ 
+@@ -180,7 +192,7 @@
+     --the scroll region
+     do
+         local scroll_region = util.createWindowWithTexture(window, assets.textures.scroll_region)
+-        if constants.widescreen then
++        if aodd_widescreen then -- aodd v4 mod native-backgrounds: was constants.widescreen
+             scroll_region.anchor = {Anchor.Anchor_C, Anchor.Anchor_C, pool.get_v3f(60.0, 8.0, 1.0)}
+         else
+             scroll_region.anchor = {Anchor.Anchor_R, Anchor.Anchor_R, pool.get_v3f(0.0, 8.0, 1.0)}
