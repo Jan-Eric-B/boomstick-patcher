@@ -1,0 +1,3 @@
+# The Lua 5.1 checks (luacheck.py, the harnesses) need lupa. Python 3.11; the venv itself is local:
+#   py -3.11 -m venv work/.venv  then  work/.venv/Scripts/python -m pip install -r tests/requirements.txt
+lupa==2.8

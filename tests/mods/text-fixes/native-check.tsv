@@ -1,0 +1,39 @@
+# Proposed corrections for ko, ja and zh-Hans, NOT in the game: a native speaker has to confirm them first.
+# Confirmed rows move to patches/gen/text-fixes.tsv (same columns). How sure a careful non-native reader is stands first in why.
+language	key	find	replace	why
+ko	skill	스킬-	스킬 -	certain, spacing
+ko	ash_flavor	보냅습니다	보냅니다	certain, spelling: no such verb form. 보냈습니다 (past) is the better word, but the font has no 냈
+ko	RESET_MESSAGE	초기화합니다	초기화됩니다	certain, grammar: active instead of passive
+ko	archer_flavor	싫어서 이고	싫어서이고	certain, spacing
+ko	archer_flavor	싫어서 입니다	싫어서입니다	certain, spacing
+ko	horseman_flavor	말이 타기	말을 타기	certain, grammar
+ko	iron_fist_flavor	현대 형 의족을	현대형 의수를	certain, wrong word: artificial leg instead of hand
+ko	super_boomstick_blast_description	산탄 총	산탄총	certain, spacing
+ko	swordboy_flavor	오가면	오가며	likely, grammar
+ko	ash_needs_upgrades	애시	애쉬	certain, inconsistent name
+ko	come_back_3	아서	아더	certain, inconsistent name: the shop writes 아더
+ja	skill	スキル-	スキル -	certain, spacing
+ja	incoming_horde	受信中	接近中	certain, wrong meaning: "receiving a message"
+ja	the_pit_flavor	炭鉱	ピット	certain, wrong meaning: "coal mine", the title is ピット
+ja	the_pit_flavor	デッドライト	デッダイト	certain, inconsistent name
+ja	ash_flavor	'アシュ'	'アッシュ'	certain, inconsistent name
+ja	deathcoaster_spell_flavor	アシュの	アッシュの	certain, inconsistent name
+ja	torchboy_description	火の弓	火の矢	certain, wrong word: "fire bow" instead of "fire arrow"
+ja	arrow_volley_flavor	火の弓	火の矢	certain, wrong word: bow instead of arrow
+ja	inner_wall_archer_flavor	火の弓	火の矢	certain, wrong word: bow instead of arrow
+ja	henry_flavor	 、	、	certain, spacing
+ja	magic_words_flavor	  	 	certain, spacing
+zh-Hans	grab_coins	那金币	拿金币	certain, spelling: "that" instead of "take"
+zh-Hans	catapults_flavor	约多	越多	certain, spelling
+zh-Hans	tap_peasant	农夫	平民	certain, inconsistent name: the unit is called 平民
+zh-Hans	armored_guard_flavor	是铠装这么沉重	的铠甲这么沉重	likely, grammar
+zh-Hans	deathcoaster_spell_flavor	最近的	最新的	likely, wrong word
+zh-Hans	smithy_description	用较高的铁匠等级	以较高的铁匠等级开始	likely, missing word
+zh-Hans	henry_flavor	.	。	certain, punctuation
+zh-Hans	application_update_later	後	后	certain, wrong script: Traditional character
+zh-Hans	rating_body	給我們5星評價吧！	给我们5星评价吧！	certain, wrong script: Traditional Chinese
+zh-Hans	rating_no_text	不，謝謝	不，谢谢	certain, wrong script: Traditional Chinese
+zh-Hans	rating_title	好玩嗎？	好玩吗？	certain, wrong script: Traditional Chinese
+zh-Hans	rating_yes_text	評價！	评价！	certain, wrong script: Traditional Chinese
+zh-Hans	ash_needs_upgrades	Ash	艾许	certain, inconsistent name
+zh-Hans	come_back_7	死灵之书	亡灵之书	certain, inconsistent name
