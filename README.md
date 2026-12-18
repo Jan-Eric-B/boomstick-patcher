@@ -78,9 +78,9 @@ The text file beside it (`.build.txt`) is a record of what is inside. Keep it, i
    ```
 
    Does Windows show the name of the file without `.apk`? Then leave the `.apk` out here as well.
-5. Close Armbat completely (swipe it away in the list of open apps) and open it again. The game is in the list. Tap it.
+5. Close Armbat completely (swipe it away in the list of open apps) and open it again. The game is in the list, under the name **AoD**. Tap it.
 
-The first start shows two logos and the intro video. After that you are in the main menu.
+The first start shows two logos, then you are in the main menu. The intro video plays when you press PLAY for the first time.
 
 ### 5. Two settings in Armbat
 
@@ -107,7 +107,7 @@ All three need nothing but your original APK. You can switch extras on and off i
 
 Every build has a button **MODS** in the game's Options. It opens a page with all mods in four tabs, also those that are not in your build.
 
-- **ON / OFF**: a switch. The line at the bottom says when it takes effect: at once, with the next battle, or when Options opens again.
+- **ON / OFF**: a switch. The line at the bottom says when it takes effect: at once, with the next battle or endless run, or when Options opens again.
 - **BUILT IN**: part of this build, cannot be switched.
 - **NOT IN THIS BUILD**: you would have to make another APK. The row says what is missing.
 - A small word says whose work an extra is. **HIDDEN**: Backflip made it, and it is in your version, but switched off. **OLDER**: from another version of the game. **OURS**: new.
@@ -125,7 +125,7 @@ Grouped as on the Mods page. "Start" is the state in `recommended`.
 |---|---|---|
 | Fast forward | on | A button beside PAUSE switches between normal and double speed. The game remembers your choice |
 | Damage numbers | off | Numbers over units, Ash and the book gate show damage and healing |
-| Enemy catch-up | on | A hidden rule of the original: the farther you push, the faster the next enemies come, up to 5 times. Off gives you a steady pace, which is easier than the original |
+| Enemy catch-up | on | A hidden rule of the original: the farther you push, the faster the next enemies come, up to 5 times. Off gives you a steady pace, which is easier than the original. The rule is Backflip's, the switch is ours |
 | Endless 2011 | off | The endless mode of iPhone version 1.0.1: other enemies, and no upper limit. It keeps its own best score |
 | Endless: flute skeletons | off | Flute skeletons join the endless waves and make others stronger. A mistake in the code had kept them out |
 | Restart button | on | After a defeat: play the same wave again at once, without the shop |
@@ -267,7 +267,6 @@ Do not take the game from download sites: those files are not yours, and many of
 - The patcher runs on Windows, with Python 3.11 and 3.15 and Java 17 and 25.
 - On Linux it was tried with Ubuntu 24.04 (in WSL), Python 3.12 and Java 21: it built `fixes`, `full` and `recommended` and passed its tests. Nobody has put an APK that was built there on a phone yet. macOS is not tested.
 - The patched game was played on two phones of one maker, with Android 16 and Android 17 and Armbat 0.2.1. Other phones should work when Armbat works on them, but that is a guess.
-<!-- TODO(move): the recommended build of 1.0.0 itself must have run on a phone before this text goes out; its mods have, in other builds -->
 
 **Not tested, or only a little**
 
