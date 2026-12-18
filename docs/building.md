@@ -78,7 +78,7 @@ An id that already exists in the output folder is not built twice without `--for
 ## Names and records
 
 ```text
-AoDD 1.1.1 Boomstick 1.0.0 recommended <date> <id>.apk
+AoDD 1.1.1 Boomstick 0.1.0 recommended <date> <id>.apk
 ```
 
 Without `--preset` the name says `default`. After the preset stand the mods that you added or left out, such as `+msaa`. Changed start states are not in the name, only in the record and the content id. When that gets longer than 40 characters, it says `custom`. `--label` replaces this part.
@@ -107,7 +107,9 @@ That is the folder on Windows. On Linux it is `~/.config/boomstick-patcher`. mac
 | MINOR | something new, or a visible change of a default | a new mod; another start state in `recommended` |
 | PATCH | the same things, better | a bug, a text, a translation |
 
-A change of documents or tests alone gets no new version. Between releases the number ends in `-dev`, for example `1.1.0-dev`.
+The numbers begin at 0.1.0. As long as MAJOR is 0, a change that breaks something raises MINOR; 1.0.0 comes when the patcher has proven itself on more phones.
+
+A change of documents or tests alone gets no new version. Between releases the number ends in `-dev`, for example `0.2.0-dev`.
 
 The player sees the version on the Mods page, in the name of the APK and in the record. `--version` prints it.
 
@@ -123,7 +125,7 @@ The player sees the version on the Mods page, in the name of the APK and in the 
 2. Run `python -I -B tests/version_test.py --rows` and add the four lines it prints to the end of `releases.tsv`. This works only after step 1, because the number is part of each id.
 3. Run `bash tests/check-all.sh`.
 4. Build `recommended` and start it on a phone.
-5. Commit, then tag it with a `v` and the number, for example `v1.0.0`.
+5. Commit, then tag it with a `v` and the number, for example `v0.1.0`.
 
 **A release contains the source only, never an APK.**
 

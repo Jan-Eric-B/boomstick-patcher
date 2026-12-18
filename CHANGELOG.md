@@ -2,7 +2,7 @@
 
 What is new for players, newest version first. The numbers are those of the patcher; the game stays 1.1.1. What a number means: [docs/building.md](docs/building.md#version-numbers).
 
-## 1.0.0 - TODO(move): date of the release
+## 0.1.0 - 2026-12-18
 
 The first public version.
 

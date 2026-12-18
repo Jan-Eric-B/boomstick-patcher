@@ -44,7 +44,7 @@ If `winget` is unknown on your PC, use the installers from [python.org](https://
 
 ### 2. Put three things into one folder
 
-1. **The patcher.** <!-- TODO(move): link to the zip of the release v1.0.0 --> Download it from [github.com/Jan-Eric-B/boomstick-patcher](https://github.com/Jan-Eric-B/boomstick-patcher) with the green button *Code* > *Download ZIP*. Right-click the ZIP file > *Extract All*. Open the new folder until you see the file `boomstick.py`.
+1. **The patcher.** Download [boomstick-patcher 0.1.0](https://github.com/Jan-Eric-B/boomstick-patcher/archive/refs/tags/v0.1.0.zip). Right-click the ZIP file > *Extract All*. Open the new folder until you see the file `boomstick.py`.
 2. **apktool**, the program that opens and closes APK files. Download `apktool_3.0.3.jar` from [its release page](https://github.com/iBotPeaches/Apktool/releases/tag/v3.0.3), put it beside `boomstick.py` and rename it to `apktool.jar`.
 3. **Your original game.** Copy your APK beside `boomstick.py` and rename it to `game.apk`. Is the game still on an old phone? [How to copy it from there](#copy-the-game-from-an-old-phone).
 
@@ -61,7 +61,7 @@ py boomstick.py game.apk --preset recommended
 The patcher first checks that your APK is the right one. Then it prints a lot of lines. That took about half a minute on the test PC; a slower one needs longer. A warning that "the signer's certificate is self-signed" is normal. It worked when one of the last lines begins with `Built:`. If you see `ERROR` instead, look [below](#when-something-goes-wrong). Your new game lies in the same folder:
 
 ```text
-AoDD 1.1.1 Boomstick 1.0.0 recommended <date> <six characters>.apk
+AoDD 1.1.1 Boomstick 0.1.0 recommended <date> <six characters>.apk
 ```
 
 The text file beside it (`.build.txt`) is a record of what is inside. Keep it, it helps when you report a problem.

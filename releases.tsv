@@ -1,3 +1,7 @@
 # The releases of this patcher: the content ids its presets had, and in the line "all" one hash over every patch and every tool
 # that writes into an APK, so a mod that is in no preset counts too. The test version (tests/version_test.py) reads it; `version_test.py --rows` prints the lines of a release.
 version	preset	content id
+0.1.0	fixes	575805
+0.1.0	full	bd8038
+0.1.0	recommended	ad8f08
+0.1.0	all	a5a83c
