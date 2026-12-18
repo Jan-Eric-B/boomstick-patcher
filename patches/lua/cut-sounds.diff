@@ -1,0 +1,204 @@
+--- a/load.lua
++++ b/load.lua
+@@ -81,10 +81,57 @@
+ 	return false
+ end
+ 
++-- aodd_try(mod, fn, ...): pcall that keeps the first error of each mod, in AODD_ERRORS and in the save (aodd_err_<mod>:
++-- the build id, a space, the text), where the Mods page finds it. Every mod carries this copy (tools/aodd_try.py).
++if aodd_try == nil then
++    _G.AODD_ERRORS = {}
++    local function keep_error(mod, ok, ...)
++        if not ok and AODD_ERRORS[mod] == nil then
++            local text = tostring((...))
++            AODD_ERRORS[mod] = text
++            pcall(function()
++                local data, key = UserData.instance(), "aodd_err_" .. string.gsub(mod, "-", "_")
++                local build = (AODD_MODS and AODD_MODS.build or "") .. " "
++                if string.sub(data:getValue(key) or "", 1, #build) ~= build then
++                    data:setValue(key, string.sub(build .. text, 1, 240))
++                end
++            end)
++        end
++        return ok, ...
++    end
++    _G.aodd_try = function(mod, fn, ...)
++        return keep_error(mod, pcall(fn, ...))
++    end
++end
++
++-- aodd v4 mod cut-sounds: the cut sounds sit in their own data fields (aodd_cut_*); while the
++-- Mods page switch is on they join the sound list at the point of use, off = the 1.1.1 list unchanged.
++function aoddCutSounds(list, data_file_name, type_name, field)
++	if list == nil then
++		return list
++	end
++	local extra = getStat(data_file_name, type_name, field)
++	if extra and aodd_mod_on("cut-sounds") then
++		return list .. ";" .. extra
++	end
++	return list
++end
++
++-- aodd v4 mod cut-sounds: a unit without spawn lines (the witch) plays its cut line at each spawn, directly,
++-- so the shared spawn-line rotation (main_sound_set, built at startup) stays exactly 1.1.1.
++local function aoddCutSpawnSound(type_name, game)
++	local data = chunks.units[type_name]
++	local line = data and data.aodd_cut_spawn_sound
++	if line and aodd_mod_on("cut-sounds") then
++		util.playSoundLeftOfCamera("?://" .. line, game)
++	end
++end
++
+ function playNextSpawnSound(type_name, game)
+ 	--local on_spawn_sound_list = level_data.on_spawn_sound or type_data.on_spawn_sound
+ 	local on_spawn_sound_list = getStat("units", type_name, "on_spawn_sound")
+ 	if on_spawn_sound_list == nil or #on_spawn_sound_list == 0 then
++		aodd_try("cut-sounds", aoddCutSpawnSound, type_name, game) -- aodd v4 mod cut-sounds an error can never cut the spawn routine short
+ 		return
+ 	end
+ 
+@@ -455,6 +502,10 @@
+ 
+ 	-- Set On Death Sound
+ 	local on_death_sound = level_data.on_death_sound or type_data.on_death_sound
++	local aodd_cut = level_data.aodd_cut_death_sound or type_data.aodd_cut_death_sound -- aodd v4 mod cut-sounds: Ash's screams
++	if on_death_sound and aodd_cut and aodd_mod_on("cut-sounds") then
++		on_death_sound = on_death_sound .. ";" .. aodd_cut
++	end
+ 	if on_death_sound then
+ 		object:get().on_death_sound = URI("?", getRandomItemFromString(on_death_sound))
+ 	end
+--- a/maingame.lua
++++ b/maingame.lua
+@@ -409,6 +409,9 @@
+ 	--print("CASTING:", caster:get().label, spell_type, location)
+ 
+ 	local on_cast_event_sounds = chunks.load.getStat("spells", spell_type, "on_cast_event_sound")
++	-- aodd v4 mod cut-sounds: through aodd_try: an error here must never cut the spell short; on failure the 1.1.1 list stays
++	local aodd_ok, aodd_sounds = aodd_try("cut-sounds", chunks.load.aoddCutSounds, on_cast_event_sounds, "spells", spell_type, "aodd_cut_cast_event_sound")
++	if aodd_ok then on_cast_event_sounds = aodd_sounds end
+ 	if on_cast_event_sounds then
+ 		local sounds = util.splitString(on_cast_event_sounds, ";")
+ 		util.playRandomSoundFromTable(sounds, {priority=10.0})
+@@ -440,6 +443,9 @@
+ 	render.render_actor.scale = pool.get_v3f(1,1,1)  -- Make ash face the enemy when casting
+ 
+ 	local on_button_press_sounds = chunks.load.getStat("spells", spell_type, "on_button_press_sound")
++	-- aodd v4 mod cut-sounds: through aodd_try: an error here must never stop the cast order; on failure the 1.1.1 list stays
++	local aodd_ok, aodd_sounds = aodd_try("cut-sounds", chunks.load.aoddCutSounds, on_button_press_sounds, "spells", spell_type, "aodd_cut_button_press_sound")
++	if aodd_ok then on_button_press_sounds = aodd_sounds end
+ 	if on_button_press_sounds then
+ 		local sounds = util.splitString(on_button_press_sounds, ";")
+ 		util.playRandomSoundFromTable(sounds, {priority=10.0})
+--- a/pit.lua
++++ b/pit.lua
+@@ -11,8 +11,52 @@
+ {
+     m_object_count = 0,
+     m_main_game = nil,
++    m_aodd_next_line = 0.0,   -- aodd v4 mod cut-sounds: game time of the next allowed pit line
++    m_aodd_next_splash = 0.0, -- aodd v4 mod cut-sounds: game time of the next allowed splash
++    m_aodd_on = nil,          -- aodd v4 mod cut-sounds: the Mods page switch, read once per pit (battle)
+ }
+ 
++-- aodd v4 mod cut-sounds: the two pit lines (sound/objects/effects) and pit_splash_03, shipped but never played.
++-- A line on half of the throws, at most one per 20 s of game time (Ash's kill lines: 3 s, fewer in later
++-- waves); the splash when the body lands, at most one per 0.3 s, for pits that swallow a group at once.
++-- Switch off: both return before any random draw, so the pit plays exactly as in 1.1.1.
++local aodd_pit_lines = {
++    "sound/objects/effects/arthur_to_the_pit_with_him",
++    "sound/objects/effects/peasant_into_the_pit_with_those_bloodthirsy_sons_of_boars",
++}
++local aodd_pit_line_gap = 20.0
++local aodd_pit_line_chance = 0.5
++local aodd_pit_splash_gap = 0.3
++
++function LuaPit:aoddOn()
++    if self.m_aodd_on == nil then
++        self.m_aodd_on = aodd_mod_on("cut-sounds")
++    end
++    return self.m_aodd_on
++end
++
++function LuaPit:aoddPitLine()
++    if not self:aoddOn() then
++        return
++    end
++    local now = self.owner:getMainGame():getGameTime()
++    if now >= self.m_aodd_next_line and math.random() < aodd_pit_line_chance then
++        self.m_aodd_next_line = now + aodd_pit_line_gap
++        chunks.util.playRandomSoundFromTable(aodd_pit_lines, {priority=10.0}) -- chunks.util: pit.lua never uses its alias
++    end
++end
++
++function LuaPit:aoddPitSplash()
++    if not self:aoddOn() then
++        return
++    end
++    local now = self.owner:getMainGame():getGameTime()
++    if now >= self.m_aodd_next_splash then
++        self.m_aodd_next_splash = now + aodd_pit_splash_gap
++        chunks.util.playSoundAtCamera("?://sound/fx/pit_splash_03", {priority=1.0})
++    end
++end
++
+ bindToObject = chunks.class.gameObjectBinder(LuaPit)
+ 
+ function LuaPit:onBindToObject(object)  
+@@ -36,6 +80,7 @@
+         local range = 150 --load.getStat("units", owner.label, "range")
+         local dist_x = pit_loc.x - object_loc.x
+         if math.abs(dist_x) < range then
++            aodd_try("cut-sounds", self.aoddPitLine, self) -- aodd v4 mod cut-sounds an error can never cut the throw short
+             local render = PartRenderIndex(object:getObjectIndex()):get()
+             if render then
+                 local actor = render.render_actor
+@@ -95,6 +140,7 @@
+                 object.team = GameObject.TEAM_ENEMY;
+                 object:die();
+                 self:decrementCount();
++                aodd_try("cut-sounds", self.aoddPitSplash, self); -- aodd v4 mod cut-sounds an error can never cut this short
+                 end ))
+ 			
+ 			local orders = PartOrdersIndex(object:getObjectIndex()):get()
+--- a/spells.lua
++++ b/spells.lua
+@@ -151,6 +151,8 @@
+ 		},
+ 	},
+ 	on_button_press_sound = "sound/objects/skills/ash_catapults",
++	-- aodd v4 mod cut-sounds: Ash and Arthur lines that no version played, added to the pool while the switch is on
++	aodd_cut_button_press_sound = "sound/objects/skills/ash_ready_the_catapults;sound/objects/effects/arthur_catapults_off",
+ 	on_cast_event_sound = "sound/fx/catapult_volley",
+ 	script = "catapult_spell",
+ 	title = "Catapult Volley",
+@@ -465,6 +467,8 @@
+ 	},
+ 	on_button_press_sound = "sound/objects/skills/ash_wrong_book",
+ 	on_cast_event_sound = "sound/fx/the_wrong_book_special_attack",
++	-- aodd v4 mod cut-sounds: vortex_03, shipped but never played, added to the pool while the switch is on
++	aodd_cut_cast_event_sound = "sound/fx/vortex_03",
+ 	script = "vortex_spell",
+ 	title = "The Wrong Book",
+ 	unlock_wave = 3,
+--- a/units.lua
++++ b/units.lua
+@@ -344,6 +344,8 @@
+ 	},
+ 	model = "mesh/objects/units/ash.gr2",
+ 	on_death_sound = ash_spawn_string,
++	-- aodd v4 mod cut-sounds: Ash's two death screams (units/death), shipped but never played, join his pool
++	aodd_cut_death_sound = "sound/objects/units/death/ash_yell1;sound/objects/units/death/ash_yell2",
+ 	on_spawn_sound = ash_death_string,
+ 	script = "ash",
+ 	secondary_weapon = "boomstick",
+@@ -1616,6 +1618,8 @@
+ 	},
+ 	model = "mesh/objects/units/witch.gr2",
+ 	on_death_sound = "sound/objects/units/death/witch_yell",
++	-- aodd v4 mod cut-sounds: her spawn line (units/spawn), shipped but never played (the witch had none)
++	aodd_cut_spawn_sound = "sound/objects/units/spawn/witch_you_shall_die",
+ 	script = "wiseman",
+ 	speed = 50,
+ 	texture = "texture/objects/units/witch",

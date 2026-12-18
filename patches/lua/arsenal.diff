@@ -1,0 +1,446 @@
+--- a/ammo.lua
++++ b/ammo.lua
+@@ -89,6 +89,7 @@
+ 	explosive = true,
+ 	flaming = false,
+ 	knockback_multiplier = 0,
++	aodd_arsenal_levels = 8, -- aodd v4 mod arsenal: 1.1.1 level count (load.lua: the cap while off)
+ 	level_stat =
+ 	{
+ 		{
+@@ -123,6 +124,23 @@
+ 			damage = 108,
+ 			speed = 250,
+ 		},
++		-- aodd v4 mod arsenal: levels 9-12 (11 and 12: archer levels 11 and 12)
++		{
++			damage = 130,
++			speed = 250,
++		},
++		{
++			damage = 155,
++			speed = 250,
++		},
++		{
++			damage = 175,
++			speed = 250,
++		},
++		{
++			damage = 210,
++			speed = 250,
++		},
+ 	},
+ 	on_deal_damage_sound = "sound/fx/rock_crash_01;sound/fx/rock_crash_02;",
+ 	on_fired_sound = "sound/fx/shoot_arrow1;sound/fx/shoot_arrow2;sound/fx/shoot_arrow3",
+@@ -139,6 +157,7 @@
+ 	flaming = false,
+ 	hit_ground = true,
+ 	knockback_multiplier = 0,
++	aodd_arsenal_levels = 5, -- aodd v4 mod arsenal: 1.1.1 level count (load.lua: the cap while off)
+ 	level_stat =
+ 	{
+ 		{
+@@ -161,6 +180,11 @@
+ 			damage = 288,
+ 			speed = 300,
+ 		},
++		-- aodd v4 mod arsenal: level 6: wall catapults level 6
++		{
++			damage = 300,
++			speed = 300,
++		},
+ 	},
+ 	on_deal_damage_sound = "sound/fx/explosive_boulder_01;sound/fx/explosive_boulder_02;sound/fx/explosive_boulder_03",
+ 	on_fired_sound = "sound/fx/shoot_arrow1;sound/fx/shoot_arrow2;sound/fx/shoot_arrow3",
+@@ -236,6 +260,84 @@
+ 	trajectory = "arching",
+ }
+ 
++-- aodd v4 mod arsenal: ammo of flaming_explosive_bow: explosive arrows set alight (splash carries the burn)
++flaming_explosive_arrows =
++{
++	explosive = true,
++	flaming = true,
++	knockback_multiplier = 0,
++	level_stat =
++	{
++		{
++			damage = 6,
++			flame_dps = 5,
++			speed = 250,
++		},
++		{
++			damage = 9,
++			flame_dps = 7,
++			speed = 250,
++		},
++		{
++			damage = 13,
++			flame_dps = 10,
++			speed = 250,
++		},
++		{
++			damage = 18,
++			flame_dps = 14,
++			speed = 250,
++		},
++		{
++			damage = 25,
++			flame_dps = 20,
++			speed = 250,
++		},
++		{
++			damage = 36,
++			flame_dps = 28,
++			speed = 250,
++		},
++		{
++			damage = 50,
++			flame_dps = 39,
++			speed = 250,
++		},
++		{
++			damage = 70,
++			flame_dps = 55,
++			speed = 250,
++		},
++		{
++			damage = 84,
++			flame_dps = 77,
++			speed = 250,
++		},
++		{
++			damage = 101,
++			flame_dps = 108,
++			speed = 250,
++		},
++		{
++			damage = 114,
++			flame_dps = 130,
++			speed = 250,
++		},
++		{
++			damage = 136,
++			flame_dps = 155,
++			speed = 250,
++		},
++	},
++	on_deal_damage_sound = "sound/fx/rock_crash_01;sound/fx/rock_crash_02",
++	on_fired_sound = "sound/fx/shoot_arrow1;sound/fx/shoot_arrow2;sound/fx/shoot_arrow3",
++	script = "explosive_arrow_ammo",
++	splash_range = 25,
++	texture = "texture/objects/ammo/flaming_arrow",
++	title = "Flaming Explosive Arrows",
++	trajectory = "arching",
++}
++
+ flaming_rocks =
+ {
+ 	explosive = false,
+--- a/explosive_arrow_ammo.lua
++++ b/explosive_arrow_ammo.lua
+@@ -31,4 +31,69 @@
+ 		
+ 		explosion:addAction(DestroyAction(0.6))
+ 	end
+-end
+\ No newline at end of file
++end
++
++-- aodd_try(mod, fn, ...): pcall that keeps the first error of each mod, in AODD_ERRORS and in the save (aodd_err_<mod>:
++-- the build id, a space, the text), where the Mods page finds it. Every mod carries this copy (tools/aodd_try.py).
++if aodd_try == nil then
++    _G.AODD_ERRORS = {}
++    local function keep_error(mod, ok, ...)
++        if not ok and AODD_ERRORS[mod] == nil then
++            local text = tostring((...))
++            AODD_ERRORS[mod] = text
++            pcall(function()
++                local data, key = UserData.instance(), "aodd_err_" .. string.gsub(mod, "-", "_")
++                local build = (AODD_MODS and AODD_MODS.build or "") .. " "
++                if string.sub(data:getValue(key) or "", 1, #build) ~= build then
++                    data:setValue(key, string.sub(build .. text, 1, 240))
++                end
++            end)
++        end
++        return ok, ...
++    end
++    _G.aodd_try = function(mod, fn, ...)
++        return keep_error(mod, pcall(fn, ...))
++    end
++end
++
++-- aodd v4 mod arsenal: the upgrade window names the new ammo when the next level brings one (archer 11: Explosive
++-- Arrows, wall catapults 4: Flaming Rocks, 6: Explosive Rocks). English, in Debug Font: the same Roboto
++-- Bold as Helvetica-Bold, and its glyph set (A-Z a-z 0-9 : and space) is complete in every language.
++-- Called from infowindow.lua (stats branch) through aodd_try, 20 lines before the Upgrade button: an error here
++-- costs only the note. Kept in this file (arsenal's own) so the shared infowindow.lua hunk stays one line.
++-- Arguments: the last label of the next-level stats column, chunk name, type name, current level, and the x
++-- offset from that column to the window's centre. The note hangs below that label, so it follows the number of
++-- stat rows and stays above the description (the window anchors the description at its bottom; hidden on its
++-- parent Window does not hide the text, so it is drawn: seen on a phone, where the note sat inside
++-- that area). force_color: the column is green and a child is drawn in its colour times its parent's. No note
++-- while the switch is off (also not the vanilla switch to Flaming Rocks: 1.1.1 has no note).
++local aodd_note_titles = {
++	explosive_arrows = "Explosive Arrows",
++	flaming_rocks = "Flaming Rocks",
++	explosive_rocks = "Explosive Rocks",
++}
++
++function aoddShopNote(below, chunk_name, name, level, x)
++	if chunk_name ~= "units" or not aodd_mod_on("arsenal") then
++		return
++	end
++	local function ammo_at(lvl)
++		-- chunks.load, not the header alias: 1.1.1 never uses it in this file, so it may be nil (check_lua_runtime.py)
++		local weapon = chunks.load.getStat("units", name, "weapon", lvl)
++		return weapon and chunks.load.getStat("weapons", weapon, "ammo", lvl)
++	end
++	local next_ammo = ammo_at(level + 1)
++	local title = next_ammo and next_ammo ~= ammo_at(level) and aodd_note_titles[next_ammo]
++	if not title then
++		return
++	end
++	local label = below:spawn(Text())
++	local text = lstring("stat")
++	text:arg(1, "Next level: " .. title)
++	label.text = text
++	label.style = "Debug Font"
++	label.options = {height = 15, align = TextAlign.Center}
++	label.color = pool.get_colorf(1, 0.92, 0.55, 1)
++	label.force_color = true
++	label.anchor = {Anchor.Anchor_T, Anchor.Anchor_B, pool.get_v3f(x, -6, 1)}
++end
+--- a/infowindow.lua
++++ b/infowindow.lua
+@@ -345,6 +345,7 @@
+ 		local description_text = name .. "_description"
+ 		local description_label_format = {description_font, description_font_size, description_font_color}
+ 		local description_label = util.createMultiLineLabel(description_parent, description_text, description_label_format, 275)
++		aodd_try("arsenal", chunks.explosive_arrow_ammo.aoddShopNote, next_parent, chunk_name, name, level, -lvl_offset) -- aodd v4 mod arsenal
+ 
+ 	--No stats: show description and flavor text
+ 	else
+--- a/load.lua
++++ b/load.lua
+@@ -10,6 +10,29 @@
+ local main_sound_index = 0
+ 
+ 
++-- aodd v4 mod arsenal: the run-time switch (Mods page). A table the mod extends carries aodd_arsenal_levels,
++-- its 1.1.1 level count. While the switch is off every level read stops there: the shop shows MAX at the old
++-- cap, and a unit bought higher (archer 11-12, wall catapults 6) is built, shown and played at the old top
++-- level. The save keeps the bought level, so switching on again restores it. Read at most once a second:
++-- this runs for every unit, weapon and projectile created.
++local aodd_arsenal_on, aodd_arsenal_read_at = true, nil
++
++local function aoddArsenalCap(type_data) -- the level count to use, or nil for all levels
++	local levels = type_data.aodd_arsenal_levels
++	if levels == nil then
++		return nil
++	end
++	local now = os.time()
++	if now ~= aodd_arsenal_read_at then
++		aodd_arsenal_read_at = now
++		aodd_arsenal_on = aodd_mod_on("arsenal")
++	end
++	if aodd_arsenal_on then
++		return nil
++	end
++	return levels
++end
++
+ -- Helper Functions
+ function hasNextLevel(data_file_name, type_name, force_level)
+ 	local data_file = chunks[data_file_name]
+@@ -24,13 +47,16 @@
+ 
+ 	local level = force_level or UserData.instance():getTypeLevel(type_name)
+ 	level = level + 1
++	if level > (aoddArsenalCap(type_data) or level) then -- aodd v4 mod arsenal
++		return false
++	end
+ 	local level_data = type_data.level_stat[level]
+ 
+ 	return level_data ~= nil
+ end
+ 
+=elided 2 7b80181e82b141d755292815e5671e487125f2f96bd6bfd83d9ca3e7c4cc4a56
++function getLevelData(type_data, level, aodd_bought) -- aodd v4 mod arsenal: aodd_bought = ignore the switch
++	level = clampi(level, 1, (not aodd_bought and aoddArsenalCap(type_data)) or #type_data.level_stat)
+ 	return type_data.level_stat[level]
+ end
+ 
+@@ -46,7 +72,7 @@
+ 	end
+ 
+ 	local level = force_level or UserData.instance():getTypeLevel(type_name)
+-	local level_data = getLevelData(type_data, level)
++	local level_data = getLevelData(type_data, level, stat_name == "cost") -- aodd v4 mod arsenal: a bought level keeps its price (refund)
+ 
+ 	if level_data == nil then
+ 		return type_data[stat_name]
+--- a/units.lua
++++ b/units.lua
+@@ -60,6 +60,7 @@
+ 	height = 63,
+ 	icon_texture = "texture/UI/game/units/icon_archer",
+ 	iron_cost = 10,
++	aodd_arsenal_levels = 10, -- aodd v4 mod arsenal: 1.1.1 level count (load.lua: the cap while off)
+ 	level_stat =
+ 	{
+ 		{
+@@ -112,6 +113,19 @@
+ 			cost = 20000,
+ 			health = 716,
+ 		},
++		-- aodd v4 mod arsenal: levels 11 and 12 fire the Explosive Bow (explosive_arrows, splash 25)
++		{
++			cooldown = 3,
++			cost = 30000,
++			health = 860,
++			weapon = "explosive_bow",
++		},
++		{
++			cooldown = 3,
++			cost = 40000,
++			health = 1030,
++			weapon = "explosive_bow",
++		},
+ 	},
+ 	model = "mesh/objects/units/archer.gr2",
+ 	on_death_sound = soldier_yell_string,
+@@ -362,6 +376,7 @@
+ 	flavor_text = '"Sticks and stones will break your bones" is a great motto when fighting skeletons. This takes care of the "stones" part. Plus, the more you invest, the more you get.',
+ 	height = 90,
+ 	icon_texture = "texture/UI/menu/upgrade/icon_wall_catapult_upgrade",
++	aodd_arsenal_levels = 5, -- aodd v4 mod arsenal: 1.1.1 level count (load.lua: the cap while off)
+ 	level_stat =
+ 	{
+ 		{
+@@ -389,6 +404,12 @@
+ 			count = 3,
+ 			delay = 2,
+ 		},
++		-- aodd v4 mod arsenal: level 6 throws Explosive Rocks (catapults_weapon)
++		{
++			cost = 45000,
++			count = 3,
++			delay = 2,
++		},
+ 	},
+ 	model = "mesh/objects/units/catapult.gr2",
+ 	script = "allyunit",
+--- a/weapons.lua
++++ b/weapons.lua
+@@ -239,6 +239,7 @@
+ catapults_weapon =
+ {
+ 	ammo = "rocks",
++	aodd_arsenal_levels = 5, -- aodd v4 mod arsenal: 1.1.1 level count (load.lua: the cap while off)
+ 	level_stat =
+ 	{
+ 		{
+@@ -261,6 +262,11 @@
+ 			ammo = "flaming_rocks",
+ 			reload_delay = 4,
+ 		},
++		-- aodd v4 mod arsenal: level 6
++		{
++			ammo = "explosive_rocks",
++			reload_delay = 4,
++		},
+ 	},
+ 	min_range = 100,
+ 	range = 400,
+@@ -402,6 +408,7 @@
+ explosive_bow =
+ {
+ 	ammo = "explosive_arrows",
++	aodd_arsenal_levels = 10, -- aodd v4 mod arsenal: 1.1.1 level count (load.lua: the cap while off)
+ 	level_stat =
+ 	{
+ 		{
+@@ -434,6 +441,15 @@
+ 		{
+ 			reload_delay = 1.25,
+ 		},
++		-- aodd v4 mod arsenal: levels 11 and 12: the archer's new top levels (dps shown in the shop)
++		{
++			dps = 140,
++			reload_delay = 1.25,
++		},
++		{
++			dps = 168,
++			reload_delay = 1.25,
++		},
+ 	},
+ 	range = 300,
+ 	target_ally = false,
+@@ -481,6 +497,66 @@
+ 	title = "Flaming Bow",
+ }
+ 
++-- aodd v4 mod arsenal: the Explosive Bow lit by Torch-boy (he equips "flaming_" .. the weapon's name)
++flaming_explosive_bow =
++{
++	ammo = "flaming_explosive_arrows",
++	level_stat =
++	{
++		{
++			dps = 5,
++			reload_delay = 1.25,
++		},
++		{
++			dps = 7,
++			reload_delay = 1.25,
++		},
++		{
++			dps = 10,
++			reload_delay = 1.25,
++		},
++		{
++			dps = 14,
++			reload_delay = 1.25,
++		},
++		{
++			dps = 20,
++			reload_delay = 1.25,
++		},
++		{
++			dps = 29,
++			reload_delay = 1.25,
++		},
++		{
++			dps = 40,
++			reload_delay = 1.25,
++		},
++		{
++			dps = 56,
++			reload_delay = 1.25,
++		},
++		{
++			dps = 67,
++			reload_delay = 1.25,
++		},
++		{
++			dps = 81,
++			reload_delay = 1.25,
++		},
++		{
++			dps = 91,
++			reload_delay = 1.25,
++		},
++		{
++			dps = 109,
++			reload_delay = 1.25,
++		},
++	},
++	range = 300,
++	target_ally = false,
++	title = "Flaming Explosive Bow",
++}
++
+ flute =
+ {
+ 	level_stat =

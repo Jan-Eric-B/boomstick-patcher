@@ -1,0 +1,261 @@
+--- a/debugoptionsmenu.lua
++++ b/debugoptionsmenu.lua
+@@ -67,3 +67,17 @@
+ function LuaDebugOptionsMenuGame:unloadAssets()
+ 	Resources.get():unload(self.m_asset_group)
+ end
++
++-- aodd v4 mod debug-menu: the Android Back key leaves the debug menu (same handler as optionsmenu.lua;
++-- the menu has its own BACK button, which does the same)
++function LuaDebugOptionsMenuGame:onInputEvents(game, events)
++	if engine.platform.device == "android" then
++		for event in events:all() do
++			local e = AndroidEvent.fast_cast( event )
++			if e and e.type == AndroidEvent.AndroidEvent_BackButton then
++				chunks.assets.playSound(chunks.assets.sounds.button_click_wav) -- not the alias: unused in 1.1.1 here
++				engine:goToPreviousGame()
++			end
++		end
++	end
++end
+--- a/debugoptionsmenuwindow.lua
++++ b/debugoptionsmenuwindow.lua
+@@ -20,9 +20,21 @@
+ -- The spawner.
+ spawn = chunks.class.spawner( Window, LuaDebugOptionsMenuWindow )
+ 
++-- aodd v4 mod debug-menu: the layout area. The menu world is 480 x 320 without an aspect mod, 568.9 x 320
++-- with aspect-16x9 / aspect-hybrid and as wide as the display with aspect; the castle art behind the
++-- menu is 568 x 320 (assets.lua), centred. The window keeps every button on the art.
++local function aodd_debug_frame(world_size)
++	return v2f(math.min(world_size.x, assets.textures.castle_front_background.size.x), world_size.y)
++end
++
+ function LuaDebugOptionsMenuWindow:created(window)			
++	self.m_aodd_polished = aodd_mod_on("polished-look") -- aodd v4 mod debug-menu: the look, for as long as the menu is open
++	if self.m_aodd_polished then
++		self:aoddCreatePolished(window)
++		return
++	end
+ 	window.hidden = true
+-	window.size = constants.main_menu_camera.window.world_size
++	window.size = aodd_debug_frame(constants.main_menu_camera.window.world_size) -- aodd v4 mod debug-menu: was the whole menu world
+ 
+ 	-- Background
+ 	local background = window:spawn(SpriteActor())
+@@ -78,6 +90,8 @@
+ 		
+ 		local dec_wave_button = util.createButtonWithText(self.m_current_wave_label, "   -   ")
+ 		dec_wave_button.anchor = {Anchor.Anchor_TR, Anchor.Anchor_TL, pool.get_v3f(-5.0, 0.0, 2.0)}
++		-- aodd v4 mod debug-menu: the label moves right so that the "-" button left of it stays on screen (was 30)
++		self.m_current_wave_label.anchor = {Anchor.Anchor_L, Anchor.Anchor_L, pool.get_v3f(dec_wave_button.size.x + 10.0, 0.0, 2.0)}
+ 		dec_wave_button.on_release = function (button)
+ 			local current_wave = UserData.instance():getCurrentWave()
+ 			if current_wave > 1 then
+@@ -141,7 +155,7 @@
+ 	-- Endless Wave Button
+     do
+         local button, label = util.createButtonWithText(window, "Endless Wave")
+-        button.anchor = {Anchor.Anchor_TR, Anchor.Anchor_TR, pool.get_v3f(-20.0, -300.0, 1.0)}
++        button.anchor = {Anchor.Anchor_TR, Anchor.Anchor_TR, pool.get_v3f(-20.0, -250.0, 1.0)} -- aodd v4 mod debug-menu: was -300.0 (the button ran off the bottom of the menu)
+         self.m_castle_units_label = label
+         button.on_release = function()
+ 			util.setEndlessModeUnlocked()
+@@ -153,7 +167,7 @@
+ 	--Rest Data Button
+ 	do
+ 		local format = {"Debug Font", 12.0, pool.get_colorf(1.0, 0.0, 0.0, 1.0)}
+-		local button = util.createButtonWithText(window, "***RESET ALL DATA***", format)
++		local button = util.createButtonWithText(window, "RESET ALL DATA", format) -- aodd v4 mod debug-menu: was "***RESET ALL DATA***" (the Debug Font has no *)
+ 		button.anchor = {Anchor.Anchor_TL, Anchor.Anchor_TL, pool.get_v3f(0.0, 0.0, 1.0)}
+ 		button.on_release = function() 
+ 			engine:resetData()
+@@ -164,6 +178,10 @@
+ end
+ 
+ function LuaDebugOptionsMenuWindow:updateUI()
++	if self.m_aodd_polished then -- aodd v4 mod debug-menu
++		self:aoddUpdatePolished()
++		return
++	end
+ 	local window = self.owner
+ 	
+ 	stat_string:arg(1, "Wave " .. UserData.instance():getCurrentWave())
+@@ -179,3 +197,142 @@
+ 	
+ 	
+ end
++
++-- aodd v4 mod debug-menu: the look with polished-look: the same buttons and actions with the game's
++-- own art: each option on the plate of MUSIC and SOUND, labels in Droid Serif Bold (the Gothic look) white
++-- with a black shadow, three columns centred on the castle art (window: aodd_debug_frame). A check mark as
++-- in Options shows what is on or unlocked.
++function LuaDebugOptionsMenuWindow:aoddCreatePolished(window)
++	window.hidden = true
++	window.size = aodd_debug_frame(constants.main_menu_camera.window.world_size)
++
++	-- PLATE GRAPHICS: the plate of every option, and the one of "-" and "+". Each is drawn at the size given
++	-- here whatever its pixel size.
++	local aodd_plate, aodd_plate_w, aodd_plate_h = assets.textures.music_button_locale, 144.0, 52.5
++	local aodd_step_plate, aodd_step_w, aodd_step_h = assets.textures.blank_button_locale, 71.7, 38.7
++	-- Text styles: Droid Serif where the language's pre-rendered set of the style has every letter of these
++	-- English labels, else Debug Font (Roboto Bold, A-Z in every language); the option and WAVE labels all alike.
++	local aodd_label_style = (({["en"] = true})[engine.m_language or ""] and "Georgia Bold" or "Debug Font")
++	local aodd_title_style = (({["en"] = true, ["it"] = true, ["es"] = true, ["pt"] = true})[engine.m_language or ""] and "Gothic_Large" or "Debug Font")
++
++	-- Grid: three columns and four rows (offsets from the centre of the window, y up). The outer plates end 219
++	-- units from the centre, so they fit the menu of 480 units. The last row is apart: it does harm.
++	local col = 147.0
++	local row1, row2, row3, row4 = 84.0, 31.0, -24.0, -120.0
++
++	local function aodd_text(parent, text, style, height, max_width, align)
++		local label = parent:spawn(Text())
++		local label_text = lstring("stat")
++		label_text:arg(1, text)
++		label.text = label_text
++		label.style = style
++		label.options = {height = height, font_color = pool.get_colorf(1.0, 1.0, 1.0, 1.0), max_width = max_width, align = align}
++		label.fx = {drop_shadow = true, shadow_color = colorf( 0, 0, 0, 1.0 ), shadow_offset = v3f( 2, -2, 0), shadow_blur_amount = 100000}
++		return label
++	end
++
++	local function aodd_button(texture, w, h, x, y, text, style, height, max_width, on_release)
++		local button = util.createButtonWithTexture(window, texture)
++		button.size = v2f(w, h)
++		button.anchor = {Anchor.Anchor_C, Anchor.Anchor_C, pool.get_v3f(x, y, 1.0)}
++		local label = aodd_text(button, text, style, height, max_width, TextAlign.Center)
++		label.anchor = {Anchor.Anchor_C, Anchor.Anchor_C, pool.get_v3f(0.0, 2.4, 0.1)}
++		button.on_release = function(owner)
++			assets.playSound(assets.sounds.button_click_wav)
++			on_release()
++		end
++		return button, label
++	end
++
++	local function aodd_option(text, x, y, on_release)
++		return aodd_button(aodd_plate, aodd_plate_w, aodd_plate_h, x, y, text, aodd_label_style, 17.0, 110.0, on_release)
++	end
++
++	-- An option with a state: the check mark of MUSIC and SOUND, which aoddUpdatePolished shows and hides.
++	local function aodd_switch(text, x, y, on_release)
++		local button, label = aodd_button(aodd_plate, aodd_plate_w, aodd_plate_h, x, y, text, aodd_label_style, 17.0, 86.0, on_release)
++		label.anchor = {Anchor.Anchor_C, Anchor.Anchor_C, pool.get_v3f(-15.0, 2.4, 0.1)}
++		local check_mark = util.createWindowWithTexture(button, assets.textures.check_mark)
++		check_mark.anchor = {Anchor.Anchor_R, Anchor.Anchor_R, pool.get_v3f(-2.0, 0.0, 1.0)}
++		return check_mark
++	end
++
++	-- Background
++	local background = window:spawn(SpriteActor())
++	assets.setTexture(background , assets.textures.castle_front_background)
++
++	-- Title
++	do
++		local title = aodd_text(window, "DEBUG OPTIONS", aodd_title_style, 30.0, window.size.x - 100.0, TextAlign.Left)
++		title.anchor = {Anchor.Anchor_TL, Anchor.Anchor_TL, pool.get_v3f(12.0, -8.0, 2.0)}
++	end
++
++	-- Menu Button (Backflip's BACK graphic)
++	do
++		local back_button = util.createButtonWithTexture(window, assets.textures.back_button)
++		back_button.anchor = {Anchor.Anchor_TR, Anchor.Anchor_TR, pool.get_v3f(0.0, 0.0, 1.0)}
++		back_button.on_release = function(owner)
++			assets.playSound(assets.sounds.button_click_wav)
++			engine:goToPreviousGame()
++		end
++	end
++
++	aodd_option("PLAY NOW", -col, row1, function() engine:spawnMainGame() end)
++
++	aodd_option("UPGRADE UNITS", 0.0, row1, function()
++		engine:spawnUpgradeMenu()
++	end)
++
++	aodd_option("ENDLESS WAVE", col, row1, function()
++		util.setEndlessModeUnlocked()
++		UserData.instance():setCurrentWave(51)
++		engine:spawnUpgradeUnitMenu()
++	end)
++
++	-- Wave stepper: [-] WAVE N [+]
++	do
++		self.m_current_wave_label = aodd_text(window, "WAVE", aodd_label_style, 20.0, 76.0, TextAlign.Center)
++		self.m_current_wave_label.anchor = {Anchor.Anchor_C, Anchor.Anchor_C, pool.get_v3f(0.0, row2 + 3.0, 2.0)}
++
++		aodd_button(aodd_step_plate, aodd_step_w, aodd_step_h, -75.0, row2, "-", "Debug Font", 28.0, 40.0, function()
++			local current_wave = UserData.instance():getCurrentWave()
++			if current_wave > 1 then
++				UserData.instance():setCurrentWave(current_wave - 1)
++				self:updateUI()
++			end
++		end)
++
++		aodd_button(aodd_step_plate, aodd_step_w, aodd_step_h, 75.0, row2, "+", "Debug Font", 28.0, 40.0, function()
++			local current_wave = UserData.instance():getCurrentWave()
++			UserData.instance():setCurrentWave(current_wave + 1)
++			self:updateUI()
++		end)
++	end
++
++	self.m_aodd_god_mode_check = aodd_switch("GOD MODE", -col, row3, function()
++		engine.g_god_mode = not engine.g_god_mode
++		UserData.instance():setGold( UserData.instance():getGold() + 25000)
++		self:updateUI()
++	end)
++
++	self.m_aodd_iron_fist_check = aodd_switch("IRON FIST", 0.0, row3, function() UserData.instance():setLocked("iron_fist", not UserData.instance():getLocked("iron_fist")); self:updateUI() end)
++
++	self.m_aodd_chainsaw_check = aodd_switch("CHAINSAW", col, row3, function() UserData.instance():setLocked("chainsaw", not UserData.instance():getLocked("chainsaw")); self:updateUI() end)
++
++	-- Crash and RESET ALL DATA: Backflip's actions, unchanged (no confirmation)
++	aodd_option("CRASH", -col, row4, function() GameService.get():throwException() end)
++
++	aodd_option("RESET ALL DATA", col, row4, function()
++		engine:resetData()
++	end)
++
++	self:updateUI()
++end
++
++function LuaDebugOptionsMenuWindow:aoddUpdatePolished()
++	stat_string:arg(1, "WAVE " .. UserData.instance():getCurrentWave())
++	self.m_current_wave_label.text = stat_string
++	self.m_aodd_god_mode_check.hidden = not engine.g_god_mode
++	self.m_aodd_iron_fist_check.hidden = UserData.instance():getLocked("iron_fist")
++	self.m_aodd_chainsaw_check.hidden = UserData.instance():getLocked("chainsaw")
++end
+--- a/optionsmenuwindow.lua
++++ b/optionsmenuwindow.lua
+@@ -51,13 +51,31 @@
+ 
+     -- Debug Options Button
+     do
+=elided 4 77c5bd00a0e0f83e3d99065ef69be52cb7a17bcc7908622ce8ac5112d4cde3f7
++        if aodd_mod_on("debug-menu") then -- aodd v4 mod debug-menu: was BFS_DEBUG or DEBUG_RELEASE_ENABLED (Backflip's debug menu);
++            -- aodd v4 mod debug-menu: aodd_mod_on: its switch on the Mods page (mods-menu), read when Options opens
++            -- aodd v4 mod debug-menu: BUTTON GRAPHIC: the empty plate of the Legal button.
++            -- Another entry of assets.textures (menu/assets.lua) changes it
++            local aodd_debug_texture = assets.textures.legal_button
++            local aodd_debug_label = "DEBUG" -- set to nil for a graphic with its own lettering
++            local debug_options
++            if aodd_debug_label then
++                local label_text = lstring("stat")
++                label_text:arg(1, aodd_debug_label)
++                -- the text format of the Legal button; its font file has no Latin letters in ko, ja and zh: Debug Font
++                local format = {(({["en"] = true, ["fr"] = true, ["de"] = true, ["it"] = true, ["es"] = true, ["pt"] = true})[engine.m_language or ""] and "Gothic_Large" or "Debug Font"), 18.0, colorf(1.0, 1.0, 1.0, 1.0), 75.0, TextAlign.Center, 0.0, 5.0}
++                debug_options = util.createButtonWithTextAndTexture(window, label_text, format, aodd_debug_texture)
++            else
++                debug_options = util.createButtonWithTexture(window, aodd_debug_texture)
++            end
++            -- under Legal, the gap between the two as wide as the gap between Legal and MODS (mods-menu)
++            debug_options.anchor = {Anchor.Anchor_L, Anchor.Anchor_L, pool.get_v3f(0.0, -53.5, 1.0)}
++            if aodd_mod_on("polished-look") then -- the last of the column LEGAL, MODS, DEBUG below MUSIC (mods-menu)
++                debug_options.anchor = {Anchor.Anchor_L, Anchor.Anchor_L, pool.get_v3f(1.65, -66.0, 1.0)}
++            end
+ 
+             -- Quit the game
+             debug_options.on_release = function(owner)
++                assets.playSound(assets.sounds.button_click_wav) -- aodd v4 mod debug-menu
+                 engine:spawnDebugOptionsMenu()
+             end
+         end

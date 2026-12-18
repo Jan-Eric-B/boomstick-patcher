@@ -1,0 +1,304 @@
+--- a/ashcell.lua
++++ b/ashcell.lua
+@@ -180,7 +180,7 @@
+ 			end
+ 
+ 			--create Upgrade Button
+=elided 1 3f6ea64620ed5fb29dfbdd509c8a7545d0866389ea8ed08ec6e8db469d6e2a78
++			if load.hasNextLevel("units", name) or aodd_mod_on("downgrade") then -- aodd v4 mod downgrade: also at the top level, updateText hides it
+ 				local upgrade_button = util.createButtonWithTexture(owner, assets.textures.upgrade_button_blank)
+ 				upgrade_button.anchor = {Anchor.Anchor_R, Anchor.Anchor_R, pool.get_v3f(-7.0, 0, 1.0)}
+ 				self.m_upgrade_button = upgrade_button
+@@ -305,6 +305,9 @@
+ 	if self.m_upgrade_button and not has_next_level then
+ 		self.m_upgrade_button.hidden_recursive = true
+ 		self.m_upgrade_button.receive_input = false
++	elseif self.m_upgrade_button and aodd_mod_on("downgrade") then -- aodd v4 mod downgrade: sold from the top level
++		self.m_upgrade_button.hidden_recursive = false
++		self.m_upgrade_button.receive_input = true
+ 	end
+ 
+ 	if self.m_upgrade_button and self.m_cost_label then
+--- a/castlecell.lua
++++ b/castlecell.lua
+@@ -147,7 +147,7 @@
+ 			end
+ 
+ 			--create Upgrade Button
+=elided 1 7b7c5560e5201ccd4b2a3fbc6a63e6b9ce15bf144d61f520861d7e6717a34bde
++			if load.hasNextLevel("units", name) or UserData.instance():getLocked(self.m_name) or aodd_mod_on("downgrade") then -- aodd v4 mod downgrade: also at the top level, updateText hides it
+ 				local upgrade_button = util.createButtonWithTexture(owner, assets.textures.upgrade_button_blank)
+ 				upgrade_button.anchor = {Anchor.Anchor_R, Anchor.Anchor_R, pool.get_v3f(-7.0, 0, 1.0)}
+ 				self.m_upgrade_button = upgrade_button
+@@ -264,6 +264,9 @@
+ 	if self.m_upgrade_button and not has_next_level and not locked then
+ 		self.m_upgrade_button.hidden_recursive = true
+ 		self.m_upgrade_button.receive_input = false
++	elseif self.m_upgrade_button and aodd_mod_on("downgrade") then -- aodd v4 mod downgrade: sold from the top level
++		self.m_upgrade_button.hidden_recursive = false
++		self.m_upgrade_button.receive_input = true
+ 	end
+ 
+ 	if self.m_upgrade_button and self.m_cost_label then
+--- a/infowindow.lua
++++ b/infowindow.lua
+@@ -62,6 +62,122 @@
+ 	end
+ end
+ 
++-- aodd_try(mod, fn, ...): pcall that keeps the first error of each mod, in AODD_ERRORS and in the save (aodd_err_<mod>:
++-- the build id, a space, the text), where the Mods page finds it. Every mod carries this copy (tools/aodd_try.py).
++if aodd_try == nil then
++    _G.AODD_ERRORS = {}
++    local function keep_error(mod, ok, ...)
++        if not ok and AODD_ERRORS[mod] == nil then
++            local text = tostring((...))
++            AODD_ERRORS[mod] = text
++            pcall(function()
++                local data, key = UserData.instance(), "aodd_err_" .. string.gsub(mod, "-", "_")
++                local build = (AODD_MODS and AODD_MODS.build or "") .. " "
++                if string.sub(data:getValue(key) or "", 1, #build) ~= build then
++                    data:setValue(key, string.sub(build .. text, 1, 240))
++                end
++            end)
++        end
++        return ok, ...
++    end
++    _G.aodd_try = function(mod, fn, ...)
++        return keep_error(mod, pcall(fn, ...))
++    end
++end
++
++-- aodd v4 mod downgrade: with Our polish on, the question before a sale: the item, what happens, the refund, Cancel and
++-- OK (words of the game). While it is open, and AODD_SELL_PAUSE s longer, Back goes to it and not to the info window below.
++local AODD_SELL_PAUSE = 0.45
++local AoddSellPopup = nil
++
++function LuaInfoWindow:aoddAskToSell(name, text, refund, latin, sell, cancelled)
++	AoddSellPopup = AoddSellPopup or chunks.class.inherit(chunks.popup.LuaPopup){}
++	local window = self.owner
++	local shop = window:getGame().lua
++	local question = chunks.class.spawner(Window, AoddSellPopup)()
++	window:getOwner():spawn(question)
++
++	local style = latin and "Helvetica-Bold" or "Debug Font"
++	local shadow = {drop_shadow = true, shadow_color = colorf(0, 0, 0, 1), shadow_offset = v3f(2, -2, 0), shadow_blur_amount = 100000}
++	local function label(parent, words, font, options, anchor)
++		local l = parent:spawn(Text())
++		l.style = font
++		l.options = options
++		l.anchor = anchor
++		l.text = words
++		return l
++	end
++	local function plain(words)
++		local s = lstring("stat")
++		s:arg(1, words)
++		return s
++	end
++
++	local open = true
++	local back = {lua = {}}
++	local function close(callback)
++		if not open then return false end
++		open = false
++		question.lua:transitionOut(callback)
++		return true
++	end
++	local function cancel()
++		if close(nil) then
++			cancelled()
++			window:addAction(LuaAction(AODD_SELL_PAUSE, function()
++				if shop.m_dismissable == back then shop.m_dismissable = window end
++			end))
++		end
++	end
++	back.lua.dismiss = cancel
++
++	local ok, message = aodd_try("downgrade", function()
++		question.location = v3f(0, 0, 460) -- the info window is at z 400
++		local popup = question.lua.m_popup
++		assets.setTexture(popup, assets.textures.selection_box)
++		popup.size = v2f(260, 150)
++		label(popup, lstring(name .. "_title"), "Georgia Bold",
++			{height = 20, max_width = 230, align = TextAlign.Center, font_color = colorf(0.93, 0.72, 0.26, 1)},
++			{Anchor.Anchor_T, Anchor.Anchor_T, v3f(0, -19.5, 1)}).fx = shadow
++		label(popup, plain(text), style, {height = 14, wrapping = 226, max_width = 226, align = TextAlign.Center, max_lines = 2},
++			{Anchor.Anchor_T, Anchor.Anchor_T, v3f(0, -47.5, 1)})
++
++		local row = popup:spawn(Window()) -- coin and refund, centred; hidden hides only the quad of the row itself
++		row.hidden = true
++		row.anchor = {Anchor.Anchor_T, Anchor.Anchor_T, v3f(0, -88, 1)}
++		local coin = util.createWindowWithTexture(row, assets.textures.upgrade_gold_coin)
++		coin.scale = v3f(0.5, 0.5, 1)
++		coin.anchor = {Anchor.Anchor_L, Anchor.Anchor_L, v3f(0, 0, 1)}
++		local gold = label(row, plain("+" .. refund), "Debug Font", {height = 16, max_width = 80}, {Anchor.Anchor_R, Anchor.Anchor_R, v3f(0, 3, 1)})
++		gold.color = colorf(1, 0.89, 0.28, 1)
++		row.size = v2f(coin.size.x * 0.5 + 3 + gold.size.x * gold.scale.x, math.max(coin.size.y * 0.5, gold.size.y * gold.scale.y))
++
++		local function button(word, x, pressed)
++			local b = util.createButtonWithTexture(popup, assets.textures.music_button_locale)
++			b.size = v2f(110, 47.4)
++			b.anchor = {Anchor.Anchor_C, Anchor.Anchor_B, v3f(x, 3, 1)}
++			label(b, lstring(word), "Helvetica-Bold", {height = 16, max_width = 86, align = TextAlign.Center}, {Anchor.Anchor_C, Anchor.Anchor_C, v3f(0, 3, 1)}).fx = shadow
++			b.on_release = function()
++				if open then
++					assets.playSound(assets.sounds.button_click_wav)
++					pressed()
++				end
++			end
++		end
++		button("CANCEL", -65, cancel)
++		button("ok", 65, function() close(sell) end)
++		popup.scale = v3f(0, 0, 1)
++		question.lua:transitionIn()
++	end)
++	if not ok then
++		question:destroy()
++		error(message)
++	end
++	assets.playSound(assets.sounds.button_click_wav)
++	self.m_aodd_back = back
++	shop.m_dismissable = back
++end
++
+ function LuaInfoWindow:setNameAndChunkName(name, chunk_name, purchase_fn, unpurchase_fn, must_be_bought)
+ 	local ud = UserData.instance()
+ 	local level = ud:getTypeLevel(name)
+@@ -434,51 +550,79 @@
+ 		end
+ 	end
+ 
+=elided 16 7efa3545ac5a045cfcf4b5eac6650001e17ace7e7449f4f7e0538eac3cf5bf62
++	--Downgrade button
++	-- aodd v4 mod downgrade: Backflip's sell-back button (commented out in every version), ported from
++	-- Label/TextFormat to the Text API. One level down for 60 % of that level's cost (globals.downgrade_gold_return),
++	-- through the cell's own unpurchase function: Ash, troops, castle parts and spells. A castle part at level 1
++	-- goes back to locked only where the battle checks the lock (wall archers, catapults, pit): the book gate and
++	-- the smithy were never bought, so selling them would be free gold. Weapons keep no button (their unpurchase
++	-- refunds only while gold >= the refund, a Backflip bug). Achievements: typeUpgraded after a downgrade finds
++	-- a next level and returns; offline-achievements counts distinct full upgrades, so Shop Smart is unaffected.
++	-- Mods page switch, read each time an info window opens (off: no button, as in the original).
++	local aodd_relock = {inner_wall_archer = true, catapults = true, the_pit = true}
++	if unpurchase_fn ~= nil and (not locked) and chunk_name ~= "weapons" and
++		((level > 1) or ((not unbought) and must_be_bought and aodd_relock[name])) and aodd_mod_on("downgrade") then
++		local refund = load.getStat(chunk_name, name, "cost", level)
++		if refund then
++			refund = math.floor(refund * globals.downgrade_gold_return)
++			local aodd_latin = ({en=1, fr=1, de=1, it=1, es=1, pt=1})[engine.m_language or ""] ~= nil
++
++			local downgrade_button = util.createButtonWithTexture(self.m_upgrade_window, assets.textures.upgrade_button_blank)
++			downgrade_button.anchor = {Anchor.Anchor_TL, Anchor.Anchor_BL, pool.get_v3f(10, 20, 1)}
++			downgrade_button.scale = pool.get_v3f(upgrade_scale, upgrade_scale, 1)
++			local pressed = false -- one level per info window: a second tap while it shrinks sells nothing
++			downgrade_button.on_release = function(owner)
++				if pressed then return end
++				pressed = true
++				local function sell()
++					self.m_upgrade_window:addAction(ScaleAction(0.25, InterpAction.Smooth, pool.get_v3f(0, 0, 1)))
++					self.owner:addAction(AlphaAction(0.25, InterpAction.Smooth, 0))
++					self.owner:addAction(DestroyAction(0))
++					unpurchase_fn()
++				end
++				if aodd_mod_on("polished-look") then -- the question; after an error in it the tap sells, as without it
++					local text = level > 1 and "Sell level " .. level .. " and go back to level " .. (level - 1) .. "."
++						or "Sell it. You can buy it again later."
++					if engine.m_language == "de" then -- the second one: the pit, the archers and the catapults of the wall are all "sie"
++						text = level > 1 and "Du verkaufst Stufe " .. level .. " und kehrst zu Stufe " .. (level - 1) .. " zur\195\188ck."
++							or "Du verkaufst sie, kannst sie sp\195\164ter aber wieder kaufen."
++					end
++					if aodd_try("downgrade", self.aoddAskToSell, self, name, text, refund, aodd_latin, sell, function() pressed = false end) then return end
++				end
++				sell()
+ 			end
+=elided 24 9366146813f9b0780951af994b50e1026d99e641b31e542386dd8c1858636de9
+ 
+=elided 1 d05ad0d03a0f6d07dd86f65c34db738d47f2248abb493dcd3d44ea5e6b48bf73
++			local downgrade_label = downgrade_button:spawn(Text())
++			downgrade_label.style = aodd_latin and upgrade_font or "Debug Font"
++			downgrade_label.options = {height = upgrade_font_size, max_width = 54, align = TextAlign.Center}
++			downgrade_label.anchor = {Anchor.Anchor_C, Anchor.Anchor_C, pool.get_v3f(0, 7.5+4, 1)}
++			local downgrade_text = lstring("stat")
++			downgrade_text:arg(1, "DOWNGRADE")
++			downgrade_label.text = downgrade_text
++
++			--Refund window: coin and the gold you get back, with a plus and in the yellow of the player's gold.
++			-- hidden hides only this container's own quad, not
++			-- its children: the coin and the number still draw (hidden_recursive would hide them), as in UPGRADE's price
++			local refund_window = downgrade_button:spawn(Window())
++			refund_window.anchor = {Anchor.Anchor_B, Anchor.Anchor_B, pool.get_v3f(0, 10, 1)}
++			refund_window.hidden = true
++
++			local gold_icon = util.createWindowWithTexture(refund_window, assets.textures.upgrade_gold_coin)
++			gold_icon.scale = pool.get_v3f(0.5, 0.5, 1)
++			gold_icon.anchor = {Anchor.Anchor_L, Anchor.Anchor_L, pool.get_v3f(0, 0, 1)}
++
++			local refund_label = refund_window:spawn(Text())
++			refund_label.style = "Debug Font" -- the same Roboto Bold as Helvetica-Bold, with the plus in every language
++			refund_label.options = {height = upgrade_cost_font_size, max_width = 34}
++			refund_label.color = pool.get_colorf(1.0, 0.89, 0.28, 1.0)
++			refund_label.anchor = {Anchor.Anchor_R, Anchor.Anchor_R, pool.get_v3f(0, 0+3, 1)}
++			local refund_text = lstring("stat")
++			refund_text:arg(1, "+" .. refund)
++			refund_label.text = refund_text
++
++			refund_window.size = pool.get_v2f(gold_icon.size.x * gold_icon.scale.x + refund_label.size.x * refund_label.scale.x, math.max(gold_icon.size.y * gold_icon.scale.y, refund_label.size.y * refund_label.scale.y))
++		end
+ 	end
+=elided 1 797eba80f732272b59b05bc3b756a049e2a96e45950f615bdbeecd48f37d672d
+ end
+ 
+ function LuaInfoWindow:dismiss()
+@@ -491,7 +635,8 @@
+ end
+ 
+ function LuaInfoWindow:destroy(window)
+=elided 1 29ecaff217d1ceebb7c9a70bf706f18d5d64a5f4f1eca3607e5b19f574fd81b7
++    local aodd_back = window:getGame().lua.m_dismissable -- aodd v4 mod downgrade: or the question before a sale
++    if aodd_back == window or (aodd_back ~= nil and aodd_back == self.m_aodd_back) then
+         window:getGame().lua.m_dismissable = nil
+     end
+ end
+\ No newline at end of file
+--- a/spellcell.lua
++++ b/spellcell.lua
+@@ -144,7 +144,7 @@
+ 			end
+ 
+ 			--create Upgrade Button
+=elided 1 f2d2c5aeba69d6bf1586cebcf49309ea38c6a7cf86a7198e685d95e0756bc1c4
++			if load.hasNextLevel("spells", name) or aodd_mod_on("downgrade") then -- aodd v4 mod downgrade: also at the top level, updateText hides it
+ 				local upgrade_button = util.createButtonWithTexture(owner, assets.textures.upgrade_button_blank)
+ 				upgrade_button.anchor = {Anchor.Anchor_R, Anchor.Anchor_R, pool.get_v3f(-7.0, 0, 1.0)}
+ 				self.m_upgrade_button = upgrade_button
+@@ -243,6 +243,9 @@
+ 	if self.m_upgrade_button and not has_next_level then
+ 		self.m_upgrade_button.hidden_recursive = true
+ 		self.m_upgrade_button.receive_input = false
++	elseif self.m_upgrade_button and aodd_mod_on("downgrade") then -- aodd v4 mod downgrade: sold from the top level
++		self.m_upgrade_button.hidden_recursive = false
++		self.m_upgrade_button.receive_input = true
+ 	end
+ 
+ 	if self.m_upgrade_button and self.m_cost_label then
+--- a/troopcell.lua
++++ b/troopcell.lua
+@@ -170,7 +170,7 @@
+ 			end
+ 
+ 			--create Upgrade Button
+=elided 1 3f6ea64620ed5fb29dfbdd509c8a7545d0866389ea8ed08ec6e8db469d6e2a78
++			if load.hasNextLevel("units", name) or aodd_mod_on("downgrade") then -- aodd v4 mod downgrade: also at the top level, updateText hides it
+ 				local upgrade_button = util.createButtonWithTexture(owner, assets.textures.upgrade_button_blank)
+ 				upgrade_button.anchor = {Anchor.Anchor_R, Anchor.Anchor_R, pool.get_v3f(-7.0, 0, 1.0)}
+ 				self.m_upgrade_button = upgrade_button
+@@ -293,6 +293,9 @@
+ 	if self.m_upgrade_button and not has_next_level then
+ 		self.m_upgrade_button.hidden_recursive = true
+ 		self.m_upgrade_button.receive_input = false
++	elseif self.m_upgrade_button and aodd_mod_on("downgrade") then -- aodd v4 mod downgrade: sold from the top level
++		self.m_upgrade_button.hidden_recursive = false
++		self.m_upgrade_button.receive_input = true
+ 	end
+ 
+ 	if self.m_upgrade_button and self.m_cost_label then

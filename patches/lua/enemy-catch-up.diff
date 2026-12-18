@@ -1,0 +1,25 @@
+--- a/maingame.lua
++++ b/maingame.lua
+@@ -552,6 +552,12 @@
+ 	local scalar_in_far_half = math.max(0, average_front_line - 0.5) * 2
+ 	scalar_in_far_half = math.pow(scalar_in_far_half, wave_difficulty_curve)
+ 
++	-- aodd v4 mod enemy-catch-up: Mods page switch "Enemy catch-up", read when a battle starts (ON = the original
++	-- catch-up; save key aodd_mod_enemy_catch_up).
++	-- Off: the wave clock keeps its normal speed (factor 1) all wave long, whatever the front line and the saved
++	-- average front line (the spawn hook below overrides the factor); the front line is still measured and
++	-- saved, so switching it on again behaves as before.
++	self.m_aodd_catch_up_off = not aodd_mod_on("enemy-catch-up")
+ 	--Comment this line out to disable wave difficulty scaling
+ 	if enable_wave_difficulty_scaling then
+ 		self.m_difficulty_dt_factor_lo = difficulty_dt_factor_lo + (difficulty_dt_factor_hi - difficulty_dt_factor_lo) * scalar_in_far_half
+@@ -798,6 +804,9 @@
+ 		local front_line_ratio = (front_line - far_left) / total_length
+ 		local difficulty = math.pow(front_line_ratio, difficulty_dt_curve)
+ 		local dt_factor = self.m_difficulty_dt_factor_lo + (difficulty_dt_factor_hi - self.m_difficulty_dt_factor_lo) * difficulty
++		if self.m_aodd_catch_up_off then -- aodd v4 mod enemy-catch-up: normal spawn clock
++			dt_factor = 1
++		end
+ 		wave_action_actor.delta_time_factor = dt_factor
+ 
+ 		--Tracking for storage

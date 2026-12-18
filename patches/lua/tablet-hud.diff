@@ -1,0 +1,22 @@
+--- a/maingamewindow.lua
++++ b/maingamewindow.lua
+@@ -143,8 +143,9 @@
+ 		end
+ 		
+ 		local num_buttons_in_row = math.min(2, #buttons)
++		self.m_aodd_tablet_hud = aodd_mod_on("tablet-hud") -- aodd v4 mod tablet-hud: Backflip's iPad battle layout
+ 		for i,button in ipairs(buttons) do
+-			if engine.platform.device == "ipad" then
++			if engine.platform.device == "ipad" or self.m_aodd_tablet_hud then
+ 				if i <= num_buttons_in_row then
+ 					-- Put buttons along the bottom row first from the right...
+ 					local x = -button.size.x * (num_buttons_in_row - i)
+@@ -237,7 +238,7 @@
+ 
+ 				assets.setTexture(self.m_smithy_button, assets.textures.smithy_button)
+ 
+-				if engine.platform.device == "ipad" then
++				if engine.platform.device == "ipad" or self.m_aodd_tablet_hud then
+ 					self.m_smithy_button.anchor = {Anchor.Anchor_BL, Anchor.Anchor_BL, pool.get_v3f(0.0, last_spawn_button.size.y + offset_y, 1.0)}
+ 				else
+ 					self.m_smithy_button.anchor = {Anchor.Anchor_BL, Anchor.Anchor_BL, pool.get_v3f(offset_x, offset_y, 1.0)}

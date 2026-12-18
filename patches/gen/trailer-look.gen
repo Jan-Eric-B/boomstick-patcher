@@ -1,0 +1,7 @@
+# Generated-set part of the mod trailer-look for build-armbat-apk.sh (off by default; see mods.conf and --help).
+# One line: converter in tools/|target folder in the decode|source role(s) or -|tested table next to this file|converter args or -|what
+# Source -: none. tools/trailer_look.py makes the banner INCOMING UNDEAD HORDE and the golden flying book from the banner and the
+# red book of your own 1.1.1 APK and writes them over two pictures that no script of 1.1.1 names, so no file is added and
+# nothing changes until lua/trailer-look.diff asks for them. manifest.db gets one more name, so that the golden book finds the
+# cells of the red one (a sheet of eight poses). trailer-look.tsv names the files. No picture is stored in patches/.
+trailer_look.py|assets/assets.archondb|-|trailer-look.tsv|-|two pictures of your own 1.1.1 APK and the cells of the book

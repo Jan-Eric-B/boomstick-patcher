@@ -1,0 +1,165 @@
+--- a/maingamewindow.lua
++++ b/maingamewindow.lua
+@@ -72,6 +72,10 @@
+ 		end
+ 	end
+ 
++	if aodd_mod_on("fast-forward") then -- aodd v4 mod fast-forward: 1x/2x button right of the pause button (Mods page switch)
++		aodd_try("fast-forward", self.aoddCreateSpeedButton, self, window) -- an error in the plate must not cost the battle its HUD
++	end
++
+ 	-- create Spawn Buttons
+ 	do
+ 		local buttons = {}
+@@ -621,6 +625,11 @@
+ 	Resources.get():addResourceGroup(self.m_asset_group)
+ 
+ 	self.m_pause_button.enabled = false 	-- Disable the pause button since the game over screen will be coming up soon
++	if self.m_aodd_speed_button then -- aodd v4 mod fast-forward: back to 1x, button gone
++		aodd_try("fast-forward", self.aoddApplySpeed, self, 1) -- must not stop the victory or defeat screen
++		self.m_aodd_speed_button.enabled = false
++		self.m_aodd_speed_button.hidden_recursive = true
++	end
+ 	self.owner:getGame():getScene():addAction(LuaAction(3.0, function() self:delayedGameOver(team, award) end ))
+ 
+ 	if self.m_danger_popup then
+@@ -1074,6 +1083,116 @@
+ 	end
+ end
+ 
++-- aodd_try(mod, fn, ...): pcall that keeps the first error of each mod, in AODD_ERRORS and in the save (aodd_err_<mod>:
++-- the build id, a space, the text), where the Mods page finds it. Every mod carries this copy (tools/aodd_try.py).
++if aodd_try == nil then
++    _G.AODD_ERRORS = {}
++    local function keep_error(mod, ok, ...)
++        if not ok and AODD_ERRORS[mod] == nil then
++            local text = tostring((...))
++            AODD_ERRORS[mod] = text
++            pcall(function()
++                local data, key = UserData.instance(), "aodd_err_" .. string.gsub(mod, "-", "_")
++                local build = (AODD_MODS and AODD_MODS.build or "") .. " "
++                if string.sub(data:getValue(key) or "", 1, #build) ~= build then
++                    data:setValue(key, string.sub(build .. text, 1, 240))
++                end
++            end)
++        end
++        return ok, ...
++    end
++    _G.aodd_try = function(mod, fn, ...)
++        return keep_error(mod, pcall(fn, ...))
++    end
++end
++
++-- aodd v4 mod fast-forward: a 1x/2x speed button in battle (Backflip left "game.delta_time_factor = 2.0"
++-- commented out in maingame.lua for god mode). The factor is set on the MainGame actor, so everything it ticks
++-- runs twice as fast: units, animations, projectiles, the wave clock and its rubber band, iron, cool-downs, the
++-- game time that rate-limits voice lines and pit lines. Music and sound pitch stay normal. The engine caps a
++-- frame's time at delta_time_cap (1/20 s on Android) before the factor is applied, so at 2x the cap is halved:
++-- one game step never exceeds the 50 ms the game is built for, and below 20 fps the game slows down instead.
++-- The speed chosen last is kept in the save (aodd_speed) and used again by the next battle and after a
++-- pause; the pause window, victory and defeat themselves run at 1x.
++-- Mods page switch, read when the battle HUD is created: off = no button, factor 1, engine cap never touched.
++local AODD_SPEED_ON_COLOR = colorf(1.0, 0.89, 0.28, 1.0)
++local AODD_SPEED_OFF_COLOR = colorf(1.0, 1.0, 1.0, 1.0)
++local AODD_SPEED_KEY = "aodd_speed"
++local aodd_speed_window = nil -- the battle that set the engine cap last: a restart makes the new one before the old one goes
++-- The arrow picture is far finer than the pause button's at this size, so a single arrow looks harder than PAUSE.
++-- Four copies a quarter of a unit apart, each fainter than the one below (together their average), look as soft.
++local AODD_SPEED_COPIES = { {-0.22, 0.22, 1}, {0.22, -0.22, 1 / 2}, {-0.22, -0.22, 1 / 3}, {0.22, 0.22, 1 / 4} }
++
++function LuaMainGameWindow:aoddCreateSpeedButton(window)
++	local button = util.createButtonWithTexture(window, assets.textures.blank_button_locale)
++	button.size = pool.get_v2f(54.0, 37.5)
++	-- the pause button is 40.8 x 37.5 at (1, -45) from the top left: same row, same height
++	button.anchor = { Anchor.Anchor_TL, Anchor.Anchor_TL, pool.get_v3f(46.0, -45.0, 1.0) }
++
++	-- The flat face of the plate is x 6.0 to 47.8. At 2x the pair and the text leave 3.3 units on both sides; the one
++	-- arrow of 1x stands at the middle of the pair. Arrows as high as the bars of PAUSE. go_arrow points left; flipped
++	-- as wave_01.lua flips it, and anchored by its centre, so the mirror (about the centre) cannot move it.
++	local arrows = {}
++	for speed, places in ipairs({ {17.2}, {13.4, 21.0} }) do
++		local tint = speed == 2 and 1.0 or 0.75
++		arrows[speed] = {}
++		for i, x in ipairs(places) do
++			for k, copy in ipairs(AODD_SPEED_COPIES) do
++				local arrow = util.createWindowWithTexture(button, assets.textures.go_arrow)
++				arrow.size = pool.get_v2f(9.6, 14.0)
++				arrow.scale = pool.get_v3f(-1, 1, 1)
++				arrow.anchor = { Anchor.Anchor_C, Anchor.Anchor_L, pool.get_v3f(x + copy[1], copy[2], 1.0 + (4 * (i - 1) + k) * 0.1) }
++				arrow.color = colorf(tint, tint, tint, copy[3])
++				table.insert(arrows[speed], arrow)
++			end
++		end
++	end
++
++	local label = button:spawn(Text())
++	label.style = ({en=1, fr=1, de=1, it=1, es=1, pt=1})[engine.m_language or ""] ~= nil and "Helvetica-Bold" or "Debug Font" -- as the other labels
++	label.options = {height = 14.0, max_width = 20.0, align = TextAlign.Center}
++	label.anchor = { Anchor.Anchor_C, Anchor.Anchor_L, pool.get_v3f(37.2, 1.75, 1.0) }
++	label.fx = {drop_shadow = true, shadow_color = colorf( 0, 0, 0, 1.0 ), shadow_offset = v3f( 1, -1, 0), shadow_blur_amount = 100000}
++
++	button.on_release = function()
++		util.playSoundAtCamera("?://" .. assets.sounds.button_click_wav.path)
++		self:aoddSetSpeed(self.m_aodd_speed == 2 and 1 or 2)
++		UserData.instance():setValue(AODD_SPEED_KEY, tostring(self.m_aodd_speed))
++	end
++
++	self.m_aodd_speed_button = button
++	self.m_aodd_speed_arrows = arrows
++	self.m_aodd_speed_label = label
++	self:aoddSetSpeed(tonumber(UserData.instance():getValue(AODD_SPEED_KEY)) == 2 and 2 or 1)
++end
++
++-- The speed the battle runs at now; the chosen one (m_aodd_speed, the plate) stays
++function LuaMainGameWindow:aoddApplySpeed(speed)
++	local game = self.owner:getGame()
++	if game then
++		game.delta_time_factor = speed
++	end
++	engine.owner.delta_time_cap = constants.delta_time_cap / speed
++	aodd_speed_window = self
++end
++
++function LuaMainGameWindow:aoddSetSpeed(speed)
++	self.m_aodd_speed = speed
++	self:aoddApplySpeed(speed)
++
++	if self.m_aodd_speed_label then
++		local text = lstring("stat")
++		text:arg(1, speed == 2 and "2x" or "1x")
++		self.m_aodd_speed_label.text = text
++		self.m_aodd_speed_label.color = speed == 2 and AODD_SPEED_ON_COLOR or AODD_SPEED_OFF_COLOR
++		for arrow_speed, stack in ipairs(self.m_aodd_speed_arrows) do
++			for _, arrow in ipairs(stack) do
++				arrow.hidden = arrow_speed ~= speed
++			end
++		end
++	end
++end
++
+ function LuaMainGameWindow:showPauseWindow()
+ 	if self.m_pause_window == nil then
+ 	    self:showHidePauseWindow()
+@@ -1082,16 +1201,22 @@
+ 
+ function LuaMainGameWindow:showHidePauseWindow()
+     if self.m_pause_window == nil then
++        if self.m_aodd_speed_button then aodd_try("fast-forward", self.aoddApplySpeed, self, 1) end -- aodd v4 mod fast-forward: the pause window runs at 1x
+         self.m_pause_window = self.owner:spawn(chunks.pause_window.spawn())
+ 	    self.m_pause_window.anchor = { Anchor.Anchor_C, Anchor.Anchor_C, pool.get_v3f(0.0, 0.0, 475.0) }
+     else
+         self.owner:getGame().paused = false
+ 		self.m_pause_window:destroy()
+         self.m_pause_window = nil
++        if self.m_aodd_speed_button then aodd_try("fast-forward", self.aoddApplySpeed, self, self.m_aodd_speed or 1) end -- aodd v4 mod fast-forward: back to the chosen speed
+     end
+ end
+ 
+ function LuaMainGameWindow:destroy()
++	if aodd_speed_window == self then -- aodd v4 mod fast-forward: the engine cap back to normal
++		aodd_speed_window = nil
++		engine.owner.delta_time_cap = constants.delta_time_cap
++	end
+ 	Resources.get():unload(self.m_asset_group)
+ 	
+ 	self.m_platform_ui_handle = nil

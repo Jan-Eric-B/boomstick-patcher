@@ -1,0 +1,203 @@
+--- a/mainmenuwindow.lua
++++ b/mainmenuwindow.lua
+@@ -33,6 +33,7 @@
+ 
+     local text_controls = {}
+ 
++    aodd_try("demo-start", aodd_demo_unlocks) -- aodd v4 mod demo-start: the unlock waves this save has
+     --Hack demo code
+     if GameEngineLuaTable.BuildInfo.isUnlockedDemo then
+         local ud = UserData.instance()
+--- a/optionsresetpopup.lua
++++ b/optionsresetpopup.lua
+@@ -135,3 +135,190 @@
+ 		self:transitionOut(callback)
+ 	end
+ end
++
++-- aodd_try(mod, fn, ...): pcall that keeps the first error of each mod, in AODD_ERRORS and in the save (aodd_err_<mod>:
++-- the build id, a space, the text), where the Mods page finds it. Every mod carries this copy (tools/aodd_try.py).
++if aodd_try == nil then
++    _G.AODD_ERRORS = {}
++    local function keep_error(mod, ok, ...)
++        if not ok and AODD_ERRORS[mod] == nil then
++            local text = tostring((...))
++            AODD_ERRORS[mod] = text
++            pcall(function()
++                local data, key = UserData.instance(), "aodd_err_" .. string.gsub(mod, "-", "_")
++                local build = (AODD_MODS and AODD_MODS.build or "") .. " "
++                if string.sub(data:getValue(key) or "", 1, #build) ~= build then
++                    data:setValue(key, string.sub(build .. text, 1, 240))
++                end
++            end)
++        end
++        return ok, ...
++    end
++    _G.aodd_try = function(mod, fn, ...)
++        return keep_error(mod, pcall(fn, ...))
++    end
++end
++
++-- aodd v4 mod demo-start: Backflip's "unlocked demo" start (mainmenuwindow.lua "Hack demo code", run on every
++-- main-menu visit when the native BuildInfo.isUnlockedDemo was set) as a one-off action of the Mods page, behind a
++-- confirmation. Same values: current wave at least 20, Iron Fist and Chainsaw unlocked, gold at least 10,000, Ash,
++-- every troop and every spell at least level 4, troops and spells auto-selected, and every troop and spell unlocks at
++-- half its wave. Never sets isDemo (that build flag disables Options).
++-- Registered at module load (this file loads at start-up, after util.lua and its Mods page core); the page calls
++-- it with a full-screen layer of its own as parent (it takes every touch); closing destroys that layer. The panel
++-- closes on CANCEL, START and the Android Back key. START reports its result on the page's status line through
++-- done(text), the second argument; CANCEL and Back report nothing.
++-- The halved unlock waves are no save data but fields of the unit and spell tables, as in Backflip's code. The save key
++-- aodd_demo_unlocks remembers them; aodd_demo_unlocks() sets the fields from it, always from the waves of 1.1.1: after
++-- START and whenever the main menu opens (app start, Reset Game, which clears the key).
++local AODD_DEMO_KEY = "aodd_demo_unlocks"
++local aodd_unlock_waves = nil
++function aoddDemoUnlocks()
++	if aodd_unlock_waves == nil then
++		aodd_unlock_waves = {}
++		for _, unit in ipairs(util.getValidUnits()) do
++			table.insert(aodd_unlock_waves, {data = chunks.units[unit.name], wave = chunks.units[unit.name].unlock_wave})
++		end
++		for _, spell in ipairs(util.getValidSpells()) do
++			table.insert(aodd_unlock_waves, {data = chunks.spells[spell.name], wave = chunks.spells[spell.name].unlock_wave})
++		end
++	end
++	local half = UserData.instance():getValue(AODD_DEMO_KEY) == "1"
++	for _, entry in ipairs(aodd_unlock_waves) do
++		entry.data.unlock_wave = half and math.floor(entry.wave / 2) or entry.wave
++	end
++end
++_G.aodd_demo_unlocks = aoddDemoUnlocks
++
++if AODD_MOD_ACTIONS then
++	AODD_MOD_ACTIONS["demo-start"] = function(parent, done)
++		local assets = chunks.assets
++		local aodd_latin = ({en=1, fr=1, de=1, it=1, es=1, pt=1})[engine.m_language or ""] ~= nil
++		local aodd_style = aodd_latin and "Helvetica-Bold" or "Debug Font"
++		local aodd_string = function(s)
++			local text = lstring("stat")
++			text:arg(1, s)
++			return text
++		end
++		-- the page's status line (a plain string: the page makes the lstring and picks the style); absent on an older
++		-- page core, and under aodd_try: an error in a button's callback is not caught by the page
++		local aodd_done = function(s)
++			if done ~= nil then
++				aodd_try("demo-start", done, s)
++			end
++		end
++		local aodd_apply = function()
++			local ud = UserData.instance()
++			ud:setCurrentWave(math.max(ud:getCurrentWave(), 20))
++			ud:setLocked("iron_fist", false)
++			ud:setLocked("chainsaw", false)
++			ud:setGold(math.max(ud:getGold(), 10000))
++			-- level 4, or the type's last level when it has fewer (swordboy and torchboy have one; Backflip set 4,
++			-- which the shop showed as level 4 and downgrade offered to sell for 0)
++			local at_least_4 = function(chunk_name, name)
++				local data = chunks[chunk_name][name]
++				local top = (data and data.level_stat) and math.min(4, #data.level_stat) or 4
++				ud:setTypeLevel(name, math.max(ud:getTypeLevel(name), top))
++			end
++			at_least_4("units", "ash")
++			for _, unit in ipairs(util.getValidUnits()) do
++				at_least_4("units", unit.name)
++			end
++			for _, spell in ipairs(util.getValidSpells()) do
++				at_least_4("spells", spell.name)
++			end
++			ud:setValue(AODD_DEMO_KEY, "1")
++			aoddDemoUnlocks()
++			util.tryToAutoSelectObjects(true)
++		end
++
++		-- the confirmation: a panel, START and CANCEL, on the page's layer for this action (it takes every touch)
++		-- force_color: parent is a dim layer; a child is drawn in its colour times its parent's unless it sets this
++		local panel = util.createWindowWithTexture(parent, assets.textures.selection_box)
++		panel.force_color = true
++		panel.size = pool.get_v2f(250.0, 190.0)
++		panel.anchor = { Anchor.Anchor_C, Anchor.Anchor_C, pool.get_v3f(0.0, 12.0, 1.0) }
++		local polished = aodd_mod_on("polished-look") -- Our polish: the shape of all our questions (mk_polished_look.py)
++
++		local title = panel:spawn(Text())
++		title.style = aodd_style
++		title.options = {height = 20.0, max_width = 220.0, align = TextAlign.Center}
++		title.anchor = { Anchor.Anchor_T, Anchor.Anchor_T, pool.get_v3f(0.0, -14.0, 1.0) }
++		if polished then
++			title.style = aodd_latin and "Georgia Bold" or "Debug Font"
++			title.options = {height = 20.0, max_width = 230.0, align = TextAlign.Center, font_color = colorf(0.93, 0.72, 0.26, 1.0)}
++			title.anchor = { Anchor.Anchor_T, Anchor.Anchor_T, v3f(0.0, -19.5, 1.0) }
++			title.fx = {drop_shadow = true, shadow_color = colorf( 0, 0, 0, 1.0 ), shadow_offset = v3f( 2, -2, 0), shadow_blur_amount = 100000}
++		end
++		title.text = aodd_string("Demo start")
++
++		local message = panel:spawn(Text())
++		message.style = aodd_style
++		message.options = {height = 13.0, wrapping = 220.0, max_width = 220.0, align = TextAlign.Center, max_lines = 8}
++		message.anchor = { Anchor.Anchor_T, Anchor.Anchor_T, pool.get_v3f(0.0, -42.0, 1.0) }
++		local what = "Jumps to wave 20 with 10000 gold, Iron Fist, Chainsaw, and Ash, all troops and all skills at level 4. Troops and skills unlock at half their wave."
++		local stays = "Higher values stay.%sThis cannot be undone."
++		if polished then
++			message.options = {height = 14.0, wrapping = 226.0, max_width = 226.0, align = TextAlign.Center, max_lines = 8}
++			message.anchor = { Anchor.Anchor_T, Anchor.Anchor_T, v3f(0.0, -47.5, 1.0) }
++			message.text = aodd_string(what)
++			local note = panel:spawn(Text())
++			note.style = aodd_style
++			note.options = {height = 12.0, wrapping = 226.0, max_width = 226.0, align = TextAlign.Center, max_lines = 2}
++			note.color = colorf(1.0, 0.92, 0.55, 1.0)
++			note.anchor = { Anchor.Anchor_T, Anchor.Anchor_T, v3f(0.0, -47.5 - message.size.y - 7.0, 1.0) }
++			note.text = aodd_string(string.format(stays, "\n"))
++			panel.size = v2f(260.0, math.max(180.0, 47.5 + message.size.y + 7.0 + note.size.y + 30.0)) -- the answers begin 26.7 above the lower edge
++		else
++			message.text = aodd_string(what .. " " .. string.format(stays, " "))
++		end
++
++		local closed = false
++		local cancel
++		local close = function()
++			if closed then return false end
++			closed = true
++			aodd_back_pop(cancel)
++			parent:destroy()
++			return true
++		end
++		cancel = function()
++			if close() then
++				assets.playSound(assets.sounds.button_click_wav)
++			end
++		end
++		local make_button = function(text, x, on_press, style)
++			local button = util.createButtonWithTexture(panel, polished and assets.textures.music_button_locale or assets.textures.upgrade_button_blank)
++			button.anchor = { Anchor.Anchor_C, Anchor.Anchor_B, pool.get_v3f(x, 0.0, 1.0) }
++			local label = button:spawn(Text())
++			label.style = style
++			label.options = {height = 16.0, max_width = 50.0, align = TextAlign.Center}
++			label.anchor = { Anchor.Anchor_C, Anchor.Anchor_C, pool.get_v3f(0.0, -2.5+7, 1.0) }
++			if polished then
++				button.size = v2f(110.0, 47.4)
++				button.anchor = { Anchor.Anchor_C, Anchor.Anchor_B, v3f(x > 0 and 65.0 or -65.0, 3.0, 1.0) }
++				label.options = {height = 16.0, max_width = 86.0, align = TextAlign.Center}
++				label.anchor = { Anchor.Anchor_C, Anchor.Anchor_C, v3f(0.0, 3.0, 1.0) }
++			end
++			label.fx = {drop_shadow = true, shadow_color = colorf( 0, 0, 0, 1.0 ), shadow_offset = v3f( 2, -2, 0), shadow_blur_amount = 100000}
++			label.text = text
++			button.on_release = on_press
++		end
++		-- CANCEL is the game's translated string (Korean, Japanese, Chinese too): Helvetica-Bold in every language, as
++		-- Backflip's reset popup draws it (optionsresetpopup.lua); Debug Font has Latin letters only
++		make_button(lstring("CANCEL"), -0.25 * 250.0, cancel, "Helvetica-Bold")
++		make_button(aodd_string(polished and "Start" or "START"), 0.25 * 250.0, function()
++			if close() then
++				-- the panel is gone already: a failed write is told by the error sound instead of the upgrade sound
++				if aodd_try("demo-start", aodd_apply) then
++					assets.playSound(assets.sounds.upgrade)
++					aodd_done("Demo start applied.")
++				else
++					assets.playSound(assets.sounds.error)
++					aodd_done("Demo start failed: the save may be partly written.")
++				end
++			end
++		end, aodd_style)
++		aodd_back_push(cancel)
++	end
++end

@@ -1,0 +1,7 @@
+# trailer-look: the pictures tools/trailer_look.py reads (source) and the ones it replaces (slot). A slot is a picture that no
+# script of 1.1.1 names, here UI/game/paused_locale (banner) and UI/menu/upgrade/done_button (book). Names and hashes only.
+picture	role	file	sha256
+banner	source	diffuse.high.en-nlmplyrbqenpbv47p6f7seqjc5otnzpu.png	d50f5decd20b4b616b5e67581fde0a7381a832aef561eabc152fb35f07683707
+banner	slot	diffuse.high.en-smzg5cqxzyvyurvq2vph4hgvnop3cmbw.png	affa62d3eeae45b4b651af96d546b32e976674307c9a560b18b2872038fd2c1a
+book	source	diffuse.high.en-dszlufh2u2aqmlb7vvbslsjpnje66j7f.png	531279acdb4f7ce2fc1fb53ddf2c3a3ca455044817a09b9c95483f4dc913807e
+book	slot	diffuse.high.en-ipbioqcbfwhfa7k5zeogwklmlr4q32kd.png	3afc4d2ced1ea278726a4809cb5956c5dfb17306d3f00e862cf5b201e66f3d31

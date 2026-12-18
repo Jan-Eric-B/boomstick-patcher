@@ -1,0 +1,164 @@
+--- a/endless.lua
++++ b/endless.lua
+@@ -8,6 +8,33 @@
+ 
+ local stat_string = lstring("stat")
+ 
++-- aodd v4 mod endless-2011: switchable generator. The Mods page switch (aodd_mod_on("endless-2011"))
++-- picks it; each run reads it once in created(), so a change takes effect at the next endless run.
++-- 2016 = this file unchanged. 2011 = the iPhone 1.0.1 generator (scripts/tutorials/endless.luc, May 2011),
++-- restored from its bytecode; it differs only in:
++--   spawnPushBack: every push-back group leads with a level-2 horseback skeleton (counted as an enemy),
++--     and its switch to ranged picks spear 20%, crossbow 30%, horseback 50% (2016: spear 50%, crossbow 50%,
++--     no horsebacks in endless); horseback levels per challenge as in 1.0.1 (aodd_horseback_levels_2011);
++--   tick, boss: math.random(7) instead of 15, and when Evil Ash is picked Evil Sheila comes with him
++--     if (10 - r) > challenge / 2;
++--   tick, front line past 80% while allies outnumber enemies: challenge + 1 on every such frame, with no cap
++--     at 10.
++-- 2011 runs keep their own best score (key aodd_endless_2011_score). checkForGateCamping keeps the 2015 nil check
++-- in both modes (1.0.1 raised a Lua error there when no enemy or no ally was on the field).
++local AODD_2011_SCORE_KEY = "aodd_endless_2011_score"
++-- The 1.0.1 horseback level table. Only rows 4, 6 and 8 differ from units.horseback_skeleton.levels of 1.1.1:
++-- row 4 {1,1,2} (1.1.1: {1,1,1,2}), row 6 {1,2,2} (1.1.1: {1,2}), row 8 {1,2,2,2,2} (1.1.1: {1,2,2,2});
++-- the other seven rows are the same as in 1.1.1.
++local aodd_horseback_levels_2011 = {
++	{1}, {1}, {1,1,1,2}, {1,1,2}, {1,2}, {1,2,2}, {1,2,2,2}, {1,2,2,2,2}, {2}, {2},
++}
++local function aodd_horseback_level_2011(challenge)
++	if challenge < 1 then challenge = 1 end
++	if challenge > 10 then challenge = 10 end
++	local set = aodd_horseback_levels_2011[challenge]
++	return set[math.random(1, #set)]
++end
++
+ EndlessWave = chunks.class.new {
+ 	m_owner = nil,
+ 	m_game = nil,
+@@ -39,6 +66,7 @@
+ 	m_score_window = nil,
+ 	m_score_timer = nil,
+ 	m_pushing_back = false,
++	m_aodd_2011 = false, -- aodd v4 mod endless-2011: true: this run uses the 2011 generator
+ }
+ 
+ function bindToObject(actor)
+@@ -61,6 +89,7 @@
+ 	self.m_sec = 0
+ 	self.m_score_timer = 0
+ 	self.m_score = BigNum.new(0)
++	self.m_aodd_2011 = aodd_mod_on("endless-2011") -- aodd v4 mod endless-2011: generator of this run
+ 	self.m_score_window = util.createWindowWithTexture(self.m_game_window, assets.textures.coin_box, false)
+ 	self.m_score_window.anchor = {Anchor.Anchor_T, Anchor.Anchor_T, pool.get_v3f(0, 0, 1)}
+ 	self.m_score_window.size = self.m_score_window.size - pool.get_v2f(96, 6)
+@@ -103,6 +132,15 @@
+ 		self.m_dead = true
+ 	end
+ 	
++	if self.m_aodd_2011 then -- aodd v4 mod endless-2011: a 2011 run keeps its own best score
++		local saved = tostring(UserData.instance():getValue(AODD_2011_SCORE_KEY) or "")
++		if #saved == 0 then saved = "0" end
++		if self.m_score > BigNum.new(saved) then
++			UserData.instance():setValue(AODD_2011_SCORE_KEY, tostring(self.m_score))
++		end
++		return true
++	end
++
+ 	local previous = BigNum.new(UserData.instance():getEndlessWaveScore())
+ 	if self.m_score > previous then
+ 		print("score is ", tostring(self.m_score))
+@@ -173,6 +211,9 @@
+ 		local line_ratio = self:checkForGateCamping()
+ 		if line_ratio > 0.8 then
+ 			self:spawnTankAndSpank(self.m_challenge + 2)
++			if self.m_aodd_2011 then -- aodd v4 mod endless-2011: 2011: no cap at 10
++				self.m_challenge = self.m_challenge + 1
++			end
+ 		elseif line_ratio > 0.4 then
+ 			self:spawnTankAndSpank()
+ 		end
+@@ -189,11 +230,15 @@
+ 			-- spawn a boss
+ 			self.m_should_spawn_boss = false
+ 			local r = math.random(15)
++			if self.m_aodd_2011 then r = math.random(7) end -- aodd v4 mod endless-2011: 2011 range
+ 			if (10-r) > self.m_challenge then
+ 				-- spawn sheila
+ 				self.m_last_unit_spawned = util.createUnitOnPath(self.m_game, "evil_sheila", 1)
+ 			else
+ 				self.m_last_unit_spawned = util.createUnitOnPath(self.m_game, "evil_ash", 1)
++				if self.m_aodd_2011 and (10-r) > self.m_challenge/2 then -- aodd v4 mod endless-2011: 2011: Sheila comes with Ash
++					util.createUnitOnPath(self.m_game, "evil_sheila", 1)
++				end
+ 			end
+ 			self.m_boss = self.m_last_unit_spawned
+ 		else
+@@ -837,6 +882,14 @@
+ 
+ 	local challenge = self.m_challenge
+ 
++	if self.m_aodd_2011 then -- aodd v4 mod endless-2011: 2011 push-back groups lead with a level-2 horseback skeleton
++		self.m_enemy_count = self.m_enemy_count + 1
++		self.m_wave:addAction( LuaAction(1, function()
++			self.m_last_unit_spawned = util.createUnitOnPath(self.m_game, "horseback_skeleton", 2)
++		end))
++		self.m_total_spawn_time = self.m_total_spawn_time + 1
++	end
++
+ 	while i < unit_count do
+ 		-- see if should change to ranged unit
+ 		local switch_rand = math.random(unit_count)
+@@ -848,7 +901,15 @@
+ 				is_melee = false
+ 				local which = math.random(1,10)
+ 				--print("EndlessWave: ranged unit choice = "..which)
+-				if which < 6 then
++				if self.m_aodd_2011 then -- aodd v4 mod endless-2011: 2011: spear 20%, crossbow 30%, horseback 50%
++					if which < 3 then
++						unit_to_spawn = "spear_skeleton"
++					elseif which < 6 then
++						unit_to_spawn = "crossbow_skeleton"
++					else
++						unit_to_spawn = "horseback_skeleton"
++					end
++				elseif which < 6 then
+ 					unit_to_spawn = "spear_skeleton"
+ 				else
+ 					unit_to_spawn = "crossbow_skeleton"
+@@ -860,6 +921,9 @@
+ 		end
+ 
+ 		local unit_level = self:generateUnitLevel(unit_to_spawn, challenge)
++		if unit_to_spawn == "horseback_skeleton" then -- aodd v4 mod endless-2011: 2011 horseback levels
++			unit_level = aodd_horseback_level_2011(challenge)
++		end
+ 		local unit = unit_to_spawn
+ 		local time = avg_unit_time + math.random()-0.5
+ 		print("EndlessWave: pushback, queueing "..unit)
+--- a/optionsmenuwindow.lua
++++ b/optionsmenuwindow.lua
+@@ -257,12 +257,23 @@
+ 
+ --        score_label.location = score_label.location + pool.get_v3f(2, 3, 2)
+ 
+-        local score = BigNum.new(UserData.instance():getEndlessWaveScore())
++        local aodd_show_score = function()
++        -- aodd v4 mod endless-2011: the box shows the best score of the mode the Mods page
++        -- switch selects: off = the 1.1.1 best (unchanged code path), on = the best of 2011 runs (key aodd_endless_2011_score).
++        local aodd_best = UserData.instance():getEndlessWaveScore()
++        if aodd_mod_on("endless-2011") then
++            aodd_best = tostring(UserData.instance():getValue("aodd_endless_2011_score") or "")
++            if #aodd_best == 0 then aodd_best = "0" end
++        end
++        local score = BigNum.new(aodd_best)
+         local score_string = string.format("%09s", tostring(score))
+         score_string = string.gsub(score_string, "(%d%d%d)", function(s) return s.." " end)
+         local stat_string = lstring("endless_score")
+         stat_string:arg(1, score_string)
+-        score_label.text = stat_string
++        if not score_label:isDestroyed() then score_label.text = stat_string end
++        end
++        aodd_show_score()
++        AODD_MOD_CHANGED["endless-2011"] = aodd_show_score -- aodd v4 mod endless-2011: the Mods page calls it after a change
+ 
+         local format =  {"Gothic_Large", 36.0, pool.get_colorf(1.0, 1.0, 1.0, 1.0), 300.0, TextAlign.Left, 9.0, 23.0}
+         --local endless = util.createButtonWithTextureOrLocaleText(score_window, lstring("endless"), format, assets.textures.endless_options)

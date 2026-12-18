@@ -1,0 +1,65 @@
+--- a/maingamewindow.lua
++++ b/maingamewindow.lua
+@@ -672,6 +672,46 @@
+ 	Resources.get():removeResourceGroup(self.m_asset_group)
+ end
+ 
++-- aodd_try(mod, fn, ...): pcall that keeps the first error of each mod, in AODD_ERRORS and in the save (aodd_err_<mod>:
++-- the build id, a space, the text), where the Mods page finds it. Every mod carries this copy (tools/aodd_try.py).
++if aodd_try == nil then
++    _G.AODD_ERRORS = {}
++    local function keep_error(mod, ok, ...)
++        if not ok and AODD_ERRORS[mod] == nil then
++            local text = tostring((...))
++            AODD_ERRORS[mod] = text
++            pcall(function()
++                local data, key = UserData.instance(), "aodd_err_" .. string.gsub(mod, "-", "_")
++                local build = (AODD_MODS and AODD_MODS.build or "") .. " "
++                if string.sub(data:getValue(key) or "", 1, #build) ~= build then
++                    data:setValue(key, string.sub(build .. text, 1, 240))
++                end
++            end)
++        end
++        return ok, ...
++    end
++    _G.aodd_try = function(mod, fn, ...)
++        return keep_error(mod, pcall(fn, ...))
++    end
++end
++
++-- aodd v4 mod restart-button: the defeat screen's restart plate (delayedGameOver). Backflip's spot
++-- (0, -60) is under the gold box now, so the plate sits right of CONTINUE at its height (2/3 size). Same as the
++-- pause menu's restart, without its quit bookkeeping: the wave already ended as a defeat. One restart per tap.
++function LuaMainGameWindow:aoddAddRestartButton(game_over_window)
++	local button = util.createButtonWithTexture(game_over_window, assets.textures.restart_button)
++	button.size = assets.textures.restart_button.size * 0.66
++	button.anchor = {Anchor.Anchor_L, Anchor.Anchor_C, pool.get_v3f(67.0, -75.0-36.0, 2.0)}
++
++	local pressed = false
++	button.on_release = function(owner)
++		if pressed then return end
++		pressed = true
++		util.playSoundAtCamera(assets.sounds.button_click_wav)
++		engine:spawnMainGame()
++	end
++end
++
+ function LuaMainGameWindow:delayedGameOver(team, award)
+ 	local window = self.owner
+ 	local game = window:getGame()
+@@ -738,16 +778,13 @@
+ 		end
+ 	end
+ 
+=elided 8 9b63d9836d7761972c35bcd71cdac44688b551c290f72dad7a67843ca04045a4
++	-- Restart Button
++	-- aodd v4 mod restart-button: Backflip's defeat-screen restart (commented out in every version), built by
++	-- aoddAddRestartButton; through aodd_try: an error in the plate must not stop the defeat screen or its gold boxes.
++	-- Mods page switch, read when the defeat screen opens (off: no button, as in the original).
++	if team == GameObject.TEAM_ENEMY and aodd_mod_on("restart-button") then
++		aodd_try("restart-button", self.aoddAddRestartButton, self, game_over_window)
+ 	end
+-	]]
+ 
+ 
+ 	-- Gold Boxes (Plural!)

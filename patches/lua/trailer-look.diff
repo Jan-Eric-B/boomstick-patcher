@@ -1,0 +1,149 @@
+--- a/load.lua
++++ b/load.lua
+@@ -107,6 +107,15 @@
+ 	]]
+ end
+ 
++-- aodd v4 mod trailer-look: the picture a unit is drawn with. The golden book is built into an unused picture,
++-- which has the cells of the red book under its own name (tools/trailer_look.py)
++function aoddBookTexture(texture)
++	if texture == "texture/objects/units/evil_book_01" and aodd_mod_on("trailer-look") then
++		return "texture/UI/menu/upgrade/done_button"
++	end
++	return texture
++end
++
+ -- Local part loading functions
+ local function loadRenderPart(object, type_data, level_data)
+ 	local texture_list = level_data.texture or type_data.texture
+@@ -118,6 +127,8 @@
+ 		return
+ 	end
+ 
++	texture = aoddBookTexture(texture) -- aodd v4 mod trailer-look: a golden book
++
+ 	local render_part = object:get():addPart(PartManager.PART_RENDER)
+ 	local scene = object:get():getGame():getScene()
+ 
+--- a/maingamewindow.lua
++++ b/maingamewindow.lua
+@@ -346,6 +346,10 @@
+ 
+ 		self.m_enemy_progress_bar_container.anchor = {Anchor.Anchor_T, Anchor.Anchor_T, pool.get_v3f(0.0, 0.0, 1.0)}
+ 		assets.setTexture(self.m_enemy_progress_bar, assets.textures.enemy_progress_bar_mid)
++		if aodd_mod_on("trailer-look") then -- aodd v4 mod trailer-look: one plain purple, measured in the trailer, no bones
++			self.m_enemy_progress_bar.texture = "builtin://white"
++			self.m_enemy_progress_bar.color = colorf(0.835, 0.427, 1.0, 1.0)
++		end
+ 		self.m_enemy_progress_bar.anchor = {Anchor.Anchor_R, Anchor.Anchor_R, pool.get_v3f(-8.0, 0.0, 1.0)}
+ 		self.m_enemy_progress_bar.scale = pool.get_v3f(0.0, 1.0, 1.0)
+ 
+@@ -1031,7 +1035,10 @@
+ 		Resources.get():addResourceGroup(self.m_asset_group)
+ 
+ 		self.m_danger_popup = self.owner:spawn(SpriteActor())
+-		util.setLocaleTexture(self.m_danger_popup, assets.textures.danger_popup_locale, assets.textures.danger_popup)
++		-- aodd v4 mod trailer-look: INCOMING UNDEAD HORDE, built into the unused picture paused_locale; it
++		-- shows only where the painted banner does
++		local aodd_banner = aodd_mod_on("trailer-look") and {path = "texture/UI/game/paused_locale", size = v2f(592, 176)*(480/1024)}
++		util.setLocaleTexture(self.m_danger_popup, assets.textures.danger_popup_locale, aodd_banner or assets.textures.danger_popup)
+ 		self.m_danger_popup.location = pool.get_v3f(0.0, 65.0, 10.0)
+ 
+ 		if not engine.m_default_language_used then
+--- a/selectunitwindow.lua
++++ b/selectunitwindow.lua
+@@ -84,8 +84,10 @@
+ 		end
+ 	end
+ 
++	-- aodd v4 mod trailer-look: padlocks in the empty places
++	local aodd_empty = aodd_mod_on("trailer-look") and assets.textures.icon_locked or assets.textures.icon_blank
+ 	for i=1,globals.max_selected_units do
+-		local button = util.createButtonWithTexture(self.m_container_window, assets.textures.icon_blank)
++		local button = util.createButtonWithTexture(self.m_container_window, aodd_empty)
+ 		button.anchor = {Anchor.Anchor_B, Anchor.Anchor_BL, pool.get_v3f(button.size.x*(i-0.5), 0.0, 0.5)}
+ 		button.on_release = function() assets.playSound(assets.sounds.error) end
+ 	end
+--- a/torch_sword_boy.lua
++++ b/torch_sword_boy.lua
+@@ -246,6 +246,10 @@
+ 	--local old_damage = self:getWeaponDamage(weapon:getObjectIndex():get().label, target:getLevel())
+ 	--local new_damage = old_damage * damage_buff_factor
+ 	--util.showBubbleText(target, "+"..math.floor(new_damage-old_damage+0.5))
++	-- aodd v4 mod trailer-look: the number instead of the sword; after an error the sword comes as always
++	if aodd_mod_on("trailer-look") and aodd_try("trailer-look", self.aoddBuffNumber, self, target, item:getObjectIndex():get().label, damage_buff_factor) then
++		return
++	end
+ 	
+ 	--damage buff sprite
+ 	do
+@@ -284,6 +288,59 @@
+ 	end
+ end
+ 
++-- aodd_try(mod, fn, ...): pcall that keeps the first error of each mod, in AODD_ERRORS and in the save (aodd_err_<mod>:
++-- the build id, a space, the text), where the Mods page finds it. Every mod carries this copy (tools/aodd_try.py).
++if aodd_try == nil then
++    _G.AODD_ERRORS = {}
++    local function keep_error(mod, ok, ...)
++        if not ok and AODD_ERRORS[mod] == nil then
++            local text = tostring((...))
++            AODD_ERRORS[mod] = text
++            pcall(function()
++                local data, key = UserData.instance(), "aodd_err_" .. string.gsub(mod, "-", "_")
++                local build = (AODD_MODS and AODD_MODS.build or "") .. " "
++                if string.sub(data:getValue(key) or "", 1, #build) ~= build then
++                    data:setValue(key, string.sub(build .. text, 1, 240))
++                end
++            end)
++        end
++        return ok, ...
++    end
++    _G.aodd_try = function(mod, fn, ...)
++        return keep_error(mod, pcall(fn, ...))
++    end
++end
++
++-- aodd v4 mod trailer-look: the red "+N" of the trailer of 2011, N = the damage the unit gains. Backflip's
++-- call of util.showBubbleText above is commented out since 1.0.1; its numbers (height 20, 100 units up, twice the size,
++-- 1.3 s) are kept, its Label and TextFormat are gone in 1.1.1, so this is a Text of its own. It hangs on the unit like
++-- the sword, so it walks with it and is larger over a large one.
++function LuaTorchSwordboy:aoddBuffNumber(target, weapon_name, factor)
++	local damage = self:getWeaponDamage(weapon_name, target:getLevel()) or 0
++	local gain = math.floor(math.abs(damage) * (factor - 1) + 0.501) -- a factor is a little less than it reads: 1.15
++	if gain < 1 then -- a shield, or the weakest book: nothing to show
++		return
++	end
++	local label = PartRenderIndex(target:getObjectIndex()):get().render_actor:spawn(Text())
++	label.style = "Debug Font" -- the bold font of the game's numbers, with a + in every language
++	label.options = {height = 20.0, font_color = colorf(1.0, 0.0, 0.0, 1.0), align = TextAlign.Center}
++	local text = lstring("stat")
++	text:arg(1, "+" .. gain)
++	label.text = text
++	label.location = pool.get_v3f(0, 0, -10)
++
++	local length = 1.3
++	label:addAction(MoveOffsetAction(length*0.5, InterpAction.Fall, pool.get_v3f(0, 100, 0)))
++	local split = SplitAction()
++	split:addAction(AlphaAction(length*0.5, InterpAction.Lerp, 0))
++	local sequence = SequenceAction()
++	sequence:addAction(ScaleAction(length*0.25, InterpAction.Smooth, pool.get_v3f(2, 2, 1)))
++	sequence:addAction(ScaleAction(length*0.25, InterpAction.Smooth, pool.get_v3f(1, 1, 1)))
++	split:addAction(sequence)
++	label:addAction(split)
++	label:addAction(DestroyAction(0))
++end
++
+ function LuaTorchSwordboy:destroy(owner)
+ 	local cooldown_button = owner:getGame().lua.m_buttons_unique[owner.label]
+ 	if cooldown_button then
+--- a/util.lua
++++ b/util.lua
+@@ -1286,6 +1286,7 @@
+ 		return nil
+ 	end
+ 	texture = chunks.load.getRandomItemFromString(texture)
++	texture = chunks.load.aoddBookTexture(texture) -- aodd v4 mod trailer-look: a golden book in the preview
+ 
+ 	local object = nil
+ 	local model = chunks.load.getStat(stat_list, name, "model", level)

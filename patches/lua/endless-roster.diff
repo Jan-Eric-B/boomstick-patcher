@@ -1,0 +1,34 @@
+--- a/endless.lua
++++ b/endless.lua
+@@ -795,12 +795,15 @@
+ 	-- randomly spawn a support unit with the filler wave
+ 	local r = math.random(10)
+ 	if r > 4 then -- spawn a support unit
+-		if r > 7 then -- spawn a witch
++		-- aodd v4 mod endless-roster: witch on 9-10, flute on 8 (the original tests r > 7 first, so
++		-- the flute branch below never ran)
++		local aodd_roster = aodd_mod_on("endless-roster")
++		if r > (aodd_roster and 8 or 7) then -- spawn a witch
+ 			self.m_wave:addAction( LuaAction(1, function()
+ 				self.m_last_unit_spawned = util.createUnitOnPath(self.m_game, "witch", 1)
+ 			end))
+ 			self.m_total_spawn_time = self.m_total_spawn_time + 1
+-		elseif r > 8 then -- spawn a flute skeleton
++		elseif r > (aodd_roster and 7 or 8) then -- spawn a flute skeleton
+ 			self.m_wave:addAction( LuaAction(1, function()
+ 				self.m_last_unit_spawned = util.createUnitOnPath(self.m_game, "flute_skeleton", 1)
+ 			end))
+@@ -885,8 +888,12 @@
+ 		elseif r > 3 then
+ 			-- spawn drummer/flute
+ 			print("EndlessWave: pushback, queueing DRUMMER")
++			local aodd_support = "drummer_skeleton" -- aodd v4 mod endless-roster: drummer or flute, 50/50
++			if aodd_mod_on("endless-roster") and math.random(2) == 2 then
++				aodd_support = "flute_skeleton"
++			end
+ 			self.m_wave:addAction( LuaAction(1, function()
+-				self.m_last_unit_spawned = util.createUnitOnPath(self.m_game, "drummer_skeleton", 1)
++				self.m_last_unit_spawned = util.createUnitOnPath(self.m_game, aodd_support, 1)
+ 			end))
+ 		else
+ 			-- spawn dryad

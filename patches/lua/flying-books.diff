@@ -1,0 +1,48 @@
+--- a/maingame.lua
++++ b/maingame.lua
+@@ -226,7 +226,9 @@
+ 	end
+ 
+ 	if self.m_current_wave <= globals.final_wave then
+-		if self.m_last_unit_spawned and game:getNumObjectsOnTeam(GameObject.TEAM_ENEMY)==0 then
++		-- aodd v4 mod flying-books: a book still gliding down is neutral, not yet an enemy
++		if self.m_last_unit_spawned and game:getNumObjectsOnTeam(GameObject.TEAM_ENEMY)==0
++				and (self.m_aodd_books_in_air or 0) == 0 then
+ 			self.m_last_unit_spawned = false
+ 
+ 			self:gameOver(GameObject.TEAM_ALLY)
+--- a/util.lua
++++ b/util.lua
+@@ -805,6 +805,10 @@
+ 	level = unit:getLevel()
+ 	local is_unique = chunks.load.getStat("units", unit.label, "unique", level) or false
+ 	local fly_in_on_start = chunks.load.getStat("units", unit.label, "fly_in_on_start", level) or false
++	if not fly_in_on_start and unit.label == "flying_book" and aodd_mod_on("flying-books") then
++		fly_in_on_start = true -- aodd v4 mod flying-books: no data row ever set the field; the book is the
++		-- one flier. It glides down for 3 s as a neutral unit (untargetable), then turns enemy
++	end
+ 
+ 	local start_loc = Map.get():getFirstPoint(team)
+ 	if initial_x_location then
+@@ -831,6 +835,11 @@
+ 			local orders = PartOrdersIndex(unit_index):get()
+ 			if orders then
+ 				unit.team = GameObject.TEAM_NEUTRAL
++				local aodd_game = game.lua -- aodd v4 mod flying-books: count it while in the air, so the victory
++				-- check (no enemy left) waits for it
++				if aodd_game then
++					aodd_game.m_aodd_books_in_air = (aodd_game.m_aodd_books_in_air or 0) + 1
++				end
+ 				local logic = PartLogicIndex(unit_index):get()
+ 				if logic then
+ 					logic:requestProcess(0)
+@@ -839,6 +848,9 @@
+ 				unit:addAction(MoveAction(3,  InterpAction.Lerp, start_loc + pool.get_v3f(-100, 0, 0)))
+ 				unit:addAction(LuaAction(0.0, function(inner)
+ 					inner.team = team
++					if aodd_game and (aodd_game.m_aodd_books_in_air or 0) > 0 then
++						aodd_game.m_aodd_books_in_air = aodd_game.m_aodd_books_in_air - 1
++					end
+ 					local inner_logic = PartLogicIndex(inner:getObjectIndex()):get()
+ 					if inner_logic then
+ 						inner_logic:requestProcess(1.0 / 60.0)

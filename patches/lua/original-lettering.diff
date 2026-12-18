@@ -1,0 +1,89 @@
+--- a/assets.lua
++++ b/assets.lua
+@@ -201,6 +201,7 @@
+ textures.restore_purchases_button = { path = "texture/UI/menu/options/restore_purchases_button", size = v2f(512, 114) * ratio }
+ textures.check_mark = { path = "texture/UI/menu/options/check", size = v2f(84, 82) * ratio }
+ textures.intro_button = { path = "texture/UI/menu/options/intro_button", size = v2f(168,89)*ratio }
++textures.endless_options = { path = "texture/UI/menu/options/endless_options", size = v2f(205, 88)*ratio } -- aodd v4 mod original-lettering: in the APK, but the entry was gone
+ textures.privacy_button = { path = "texture/UI/menu/privacy_button", size = v2f(170.0, 83.0)*ratio }
+ textures.privacy_button_text = { path = "texture/UI/menu/options/privacy_button_text", size = v2f(170.0, 83.0)*ratio }
+ textures.legal_button = { path = "texture/UI/menu/options/legal_button", size = v2f(210, 63)*ratio }
+--- a/engine.lua
++++ b/engine.lua
+@@ -83,6 +83,8 @@
+ 
+     require("chunks")
+ 
++    self:aoddLettering() -- aodd v4 mod original-lettering: before the loading picture is made
++
+     self.m_loading_game = self.owner:getRoot():spawn(self.chunks.loading_game.spawn())
+     self.m_root_game = self.m_loading_game:spawn(Game())
+ 
+@@ -277,6 +279,36 @@
+     self.chunks.util.tryToAutoSelectObjects()
+ end
+ 
++-- aodd_try(mod, fn, ...): pcall that keeps the first error of each mod, in AODD_ERRORS and in the save (aodd_err_<mod>:
++-- the build id, a space, the text), where the Mods page finds it. Every mod carries this copy (tools/aodd_try.py).
++if aodd_try == nil then
++    _G.AODD_ERRORS = {}
++    local function keep_error(mod, ok, ...)
++        if not ok and AODD_ERRORS[mod] == nil then
++            local text = tostring((...))
++            AODD_ERRORS[mod] = text
++            pcall(function()
++                local data, key = UserData.instance(), "aodd_err_" .. string.gsub(mod, "-", "_")
++                local build = (AODD_MODS and AODD_MODS.build or "") .. " "
++                if string.sub(data:getValue(key) or "", 1, #build) ~= build then
++                    data:setValue(key, string.sub(build .. text, 1, 240))
++                end
++            end)
++        end
++        return ok, ...
++    end
++    _G.aodd_try = function(mod, fn, ...)
++        return keep_error(mod, pcall(fn, ...))
++    end
++end
++
++-- aodd v4 mod original-lettering: painted English words (true) or typed ones for the next screen: the choice of
++-- 1.1.1 (painted only in English), or painted in every language when the Mods page switch is on
++function LuaEngine:aoddLettering()
++    local ok, on = aodd_try("original-lettering", aodd_mod_on, "original-lettering")
++    self.m_default_language_used = self.m_language == "en" or (ok and on == true)
++end
++
+ function LuaEngine:unloadResources()
+     --Resources.get():unloadAll()
+     --Resources.get():unloadUnreferencedResources()
+@@ -296,6 +328,7 @@
+             self.chunks.analytics.flush()
+             collectgarbage("collect")
+             self:unloadResources()
++            self:aoddLettering() -- aodd v4 mod original-lettering
+ 
+             local game_spawn_function = self.m_game_spawn_function_stack[#self.m_game_spawn_function_stack]
+             if game_spawn_function == nil then
+@@ -319,6 +352,7 @@
+             self.chunks.analytics.flush()
+             collectgarbage("collect")
+             self:unloadResources()
++            self:aoddLettering() -- aodd v4 mod original-lettering
+ 
+             table.insert(self.m_game_spawn_function_stack, game_spawn_function)
+             self.m_root_game:spawn(game_spawn_function())
+--- a/optionsmenuwindow.lua
++++ b/optionsmenuwindow.lua
+@@ -267,6 +267,12 @@
+         local format =  {"Gothic_Large", 36.0, pool.get_colorf(1.0, 1.0, 1.0, 1.0), 300.0, TextAlign.Left, 9.0, 23.0}
+         --local endless = util.createButtonWithTextureOrLocaleText(score_window, lstring("endless"), format, assets.textures.endless_options)
+         --endless.anchor = {Anchor.Anchor_BL, Anchor.Anchor_TL, pool.get_v3f(-8, 0, 1)}
++        -- aodd v4 mod original-lettering: the painted word above the box, at the place of the two lines above, but
++        -- a plain picture: their button would dim under a finger and do nothing
++        if aodd_mod_on("original-lettering") then
++            local aodd_caption = util.createWindowWithTexture(score_window, assets.textures.endless_options)
++            aodd_caption.anchor = {Anchor.Anchor_BL, Anchor.Anchor_TL, pool.get_v3f(-8, 0, 1)}
++        end
+ 
+     end
+ end

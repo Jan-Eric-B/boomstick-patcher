@@ -1,0 +1,67 @@
+--- a/maingamewindow.lua
++++ b/maingamewindow.lua
+@@ -339,6 +339,64 @@
+ 	end
+ 	]]
+ 
++	-- aodd v4 mod battle-gold: Backflip's cut battle gold counter (the block above), with the coin icon
++	-- gold_coin_icon and the Text API; Debug Font has the digits in every language. In aodd_try: a fault here must not
++	-- end created() (the enemy progress bar, the necro icon and the blood overlay are made below)
++	if aodd_mod_on("battle-gold") then
++-- aodd_try(mod, fn, ...): pcall that keeps the first error of each mod, in AODD_ERRORS and in the save (aodd_err_<mod>:
++-- the build id, a space, the text), where the Mods page finds it. Every mod carries this copy (tools/aodd_try.py).
++if aodd_try == nil then
++    _G.AODD_ERRORS = {}
++    local function keep_error(mod, ok, ...)
++        if not ok and AODD_ERRORS[mod] == nil then
++            local text = tostring((...))
++            AODD_ERRORS[mod] = text
++            pcall(function()
++                local data, key = UserData.instance(), "aodd_err_" .. string.gsub(mod, "-", "_")
++                local build = (AODD_MODS and AODD_MODS.build or "") .. " "
++                if string.sub(data:getValue(key) or "", 1, #build) ~= build then
++                    data:setValue(key, string.sub(build .. text, 1, 240))
++                end
++            end)
++        end
++        return ok, ...
++    end
++    _G.aodd_try = function(mod, fn, ...)
++        return keep_error(mod, pcall(fn, ...))
++    end
++end
++		aodd_try("battle-gold", function()
++			local coin = window:spawn(Window())
++			coin.receive_input = false
++			assets.setTexture(coin, assets.textures.gold_coin_icon)
++			coin.anchor = {Anchor.Anchor_TL, Anchor.Anchor_TL, pool.get_v3f(50.0, -33.0, 2.0)}
++
++			local gold_label = coin:spawn(Text())
++			gold_label.style = "Debug Font"
++			gold_label.options = {height = 17.0, font_color = pool.get_colorf(1.0, 0.89, 0.28, 1.0)}
++			-- black behind the yellow digits, as other texts of the game: near the castle the moon stands behind them
++			gold_label.fx = {drop_shadow = true, shadow_color = colorf(0, 0, 0, 1.0), shadow_offset = v3f(1, -1, 0), shadow_blur_amount = 100000}
++			gold_label.anchor = {Anchor.Anchor_L, Anchor.Anchor_R, pool.get_v3f(2.0, 3.0, 1.0)}
++			local shown = nil
++			local refresh = function()
++				local gold = UserData.instance():getGold()
++				if gold ~= shown then
++					-- Text.text takes an lstring, not a Lua string; "stat" is "%1" in every language
++					local text = lstring("stat")
++					text:arg(1, tostring(gold))
++					gold_label.text = text
++					shown = gold
++				end
++			end
++			aodd_try("battle-gold", refresh)
++			local sequence = SequenceAction()
++			sequence:addAction(LuaAction(0.25, function() aodd_try("battle-gold", refresh) end))
++			local loop = LoopAction()
++			loop:addAction(sequence)
++			gold_label:addAction(loop)
++		end)
++	end
++
+ 	-- Enemy Progress Bar
+ 	do
+ 		local foreground
