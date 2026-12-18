@@ -1,0 +1,40 @@
+--- a/AndroidManifest.xml
++++ b/AndroidManifest.xml
+@@ -16,6 +16,10 @@
+     <application android:hardwareAccelerated="false" android:icon="@drawable/aod" android:label="@string/app_name" android:name="com.backflipstudios.android.aodd.GameApplication">
+         <activity android:configChanges="keyboardHidden|orientation|screenSize" android:exported="true" android:icon="@drawable/aod" android:launchMode="singleTask" android:name="com.backflipstudios.android.aodd.GameActivity" android:screenOrientation="sensorLandscape" android:theme="@android:style/Theme.NoTitleBar.Fullscreen">
+             <intent-filter>
++                <action android:name="android.intent.action.MAIN"/>
++                <category android:name="android.intent.category.LAUNCHER"/>
++            </intent-filter>
++            <intent-filter>
+                 <action android:name="android.intent.action.VIEW"/>
+                 <category android:name="android.intent.category.DEFAULT"/>
+                 <category android:name="android.intent.category.BROWSABLE"/>
+@@ -49,10 +53,6 @@
+         <activity android:configChanges="keyboardHidden|orientation|screenSize" android:name="com.jirbo.adcolony.AdColonyBrowser" android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen"/>
+         <activity android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale" android:hardwareAccelerated="true" android:name="com.unity3d.ads.android.view.UnityAdsFullscreenActivity" android:theme="@android:style/Theme.NoTitleBar.Fullscreen"/>
+         <activity android:configChanges="keyboardHidden|orientation" android:launchMode="singleTop" android:name="com.backflipstudios.bf_google_play.CheckGooglePlayServicesVersionActivity" android:noHistory="true" android:screenOrientation="landscape" android:theme="@android:style/Theme.NoTitleBar.Fullscreen">
+=elided 4 788a11e3be8b45a1bba7d54d0dbf18afd0f547300dcbc4415bdc220ede3bf78b
+         </activity>
+         <receiver android:exported="true" android:name="com.google.android.gms.gcm.GcmReceiver" android:permission="com.google.android.c2dm.permission.SEND">
+             <intent-filter>
+--- a/smali/com/google/android/gms/common/zze.smali
++++ b/smali/com/google/android/gms/common/zze.smali
+@@ -707,58 +707,13 @@
+ .end method
+ 
+ .method public static zzan(Landroid/content/Context;)Z
+=elided 4 761518a51f25d99ad805d4fa472ced3f7aaff08d80767057d8ae336af3213341
++    .locals 1
+ 
+=elided 44 0639117d2ed01f65bfaf2c1355db0bda064fb0505f67736e12ec4970520b136c
++    # AoDD Armbat patch: the guest runs under another uid, so UserManager.getApplicationRestrictions
++    # throws SecurityException. A restricted profile never applies here: always report false.
+     const/4 v0, 0x0
+ 
+=elided 1 0316ad9d0c05528c709f4f660ef779c9b416777dfaf3583f3be90222f384da6a
++    return v0
+ .end method
+ 
+ .method private static zzao(Landroid/content/Context;)V
