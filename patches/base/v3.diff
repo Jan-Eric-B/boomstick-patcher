@@ -1,0 +1,210 @@
+--- a/AndroidManifest.xml
++++ b/AndroidManifest.xml
+@@ -16,6 +16,10 @@
+     <application android:hardwareAccelerated="false" android:icon="@drawable/aod" android:label="@string/app_name" android:name="com.backflipstudios.android.aodd.GameApplication">
+         <activity android:configChanges="keyboardHidden|orientation|screenSize" android:exported="true" android:icon="@drawable/aod" android:launchMode="singleTask" android:name="com.backflipstudios.android.aodd.GameActivity" android:screenOrientation="sensorLandscape" android:theme="@android:style/Theme.NoTitleBar.Fullscreen">
+             <intent-filter>
++                <action android:name="android.intent.action.MAIN"/>
++                <category android:name="android.intent.category.LAUNCHER"/>
++            </intent-filter>
++            <intent-filter>
+                 <action android:name="android.intent.action.VIEW"/>
+                 <category android:name="android.intent.category.DEFAULT"/>
+                 <category android:name="android.intent.category.BROWSABLE"/>
+@@ -49,10 +53,6 @@
+         <activity android:configChanges="keyboardHidden|orientation|screenSize" android:name="com.jirbo.adcolony.AdColonyBrowser" android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen"/>
+         <activity android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale" android:hardwareAccelerated="true" android:name="com.unity3d.ads.android.view.UnityAdsFullscreenActivity" android:theme="@android:style/Theme.NoTitleBar.Fullscreen"/>
+         <activity android:configChanges="keyboardHidden|orientation" android:launchMode="singleTop" android:name="com.backflipstudios.bf_google_play.CheckGooglePlayServicesVersionActivity" android:noHistory="true" android:screenOrientation="landscape" android:theme="@android:style/Theme.NoTitleBar.Fullscreen">
+=elided 4 788a11e3be8b45a1bba7d54d0dbf18afd0f547300dcbc4415bdc220ede3bf78b
+         </activity>
+         <receiver android:exported="true" android:name="com.google.android.gms.gcm.GcmReceiver" android:permission="com.google.android.c2dm.permission.SEND">
+             <intent-filter>
+--- a/smali/com/backflipstudios/bf_ui/VideoActivity.smali
++++ b/smali/com/backflipstudios/bf_ui/VideoActivity.smali
+@@ -233,6 +233,153 @@
+     return-void
+ .end method
+ 
++# AoDD Armbat patch: android.resource://<pkg>/raw/<name> cannot be resolved because the game
++# package is not installed (Armbat loads it). Copy the raw resource to the cache once and play the file.
++# Any failure falls back to the original URI string.
++.method private static aoddResolveVideo(Landroid/content/Context;Ljava/lang/String;)Ljava/lang/String;
++    .locals 9
++
++    :try_start_0
++    const-string v0, "android.resource://"
++
++    invoke-virtual {p1, v0}, Ljava/lang/String;->startsWith(Ljava/lang/String;)Z
++
++    move-result v0
++
++    if-eqz v0, :orig
++
++    invoke-static {p1}, Landroid/net/Uri;->parse(Ljava/lang/String;)Landroid/net/Uri;
++
++    move-result-object v0
++
++    invoke-virtual {v0}, Landroid/net/Uri;->getLastPathSegment()Ljava/lang/String;
++
++    move-result-object v1
++
++    invoke-virtual {v0}, Landroid/net/Uri;->getAuthority()Ljava/lang/String;
++
++    move-result-object v2
++
++    invoke-virtual {p0}, Landroid/content/Context;->getResources()Landroid/content/res/Resources;
++
++    move-result-object v3
++
++    const-string v4, "raw"
++
++    invoke-virtual {v3, v1, v4, v2}, Landroid/content/res/Resources;->getIdentifier(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I
++
++    move-result v4
++
++    if-eqz v4, :orig
++
++    invoke-virtual {p0}, Landroid/content/Context;->getCacheDir()Ljava/io/File;
++
++    move-result-object v6
++
++    new-instance v5, Ljava/io/File;
++
++    new-instance v7, Ljava/lang/StringBuilder;
++
++    invoke-direct {v7}, Ljava/lang/StringBuilder;-><init>()V
++
++    const-string v0, "aodd_video_"
++
++    invoke-virtual {v7, v0}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
++
++    invoke-virtual {v7, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
++
++    const-string v0, ".mp4"
++
++    invoke-virtual {v7, v0}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
++
++    invoke-virtual {v7}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
++
++    move-result-object v0
++
++    invoke-direct {v5, v6, v0}, Ljava/io/File;-><init>(Ljava/io/File;Ljava/lang/String;)V
++
++    invoke-virtual {v5}, Ljava/io/File;->exists()Z
++
++    move-result v0
++
++    if-nez v0, :done
++
++    new-instance v8, Ljava/io/File;
++
++    new-instance v7, Ljava/lang/StringBuilder;
++
++    invoke-direct {v7}, Ljava/lang/StringBuilder;-><init>()V
++
++    invoke-virtual {v5}, Ljava/io/File;->getName()Ljava/lang/String;
++
++    move-result-object v0
++
++    invoke-virtual {v7, v0}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
++
++    const-string v0, ".tmp"
++
++    invoke-virtual {v7, v0}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
++
++    invoke-virtual {v7}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
++
++    move-result-object v0
++
++    invoke-direct {v8, v6, v0}, Ljava/io/File;-><init>(Ljava/io/File;Ljava/lang/String;)V
++
++    invoke-virtual {v3, v4}, Landroid/content/res/Resources;->openRawResource(I)Ljava/io/InputStream;
++
++    move-result-object v0
++
++    new-instance v6, Ljava/io/FileOutputStream;
++
++    invoke-direct {v6, v8}, Ljava/io/FileOutputStream;-><init>(Ljava/io/File;)V
++
++    const v7, 0x10000
++
++    new-array v7, v7, [B
++
++    :copy_loop
++    invoke-virtual {v0, v7}, Ljava/io/InputStream;->read([B)I
++
++    move-result v1
++
++    if-ltz v1, :copy_done
++
++    const/4 v2, 0x0
++
++    invoke-virtual {v6, v7, v2, v1}, Ljava/io/FileOutputStream;->write([BII)V
++
++    goto :copy_loop
++
++    :copy_done
++    invoke-virtual {v6}, Ljava/io/FileOutputStream;->close()V
++
++    invoke-virtual {v0}, Ljava/io/InputStream;->close()V
++
++    invoke-virtual {v8, v5}, Ljava/io/File;->renameTo(Ljava/io/File;)Z
++
++    move-result v0
++
++    if-eqz v0, :orig
++
++    :done
++    invoke-virtual {v5}, Ljava/io/File;->getAbsolutePath()Ljava/lang/String;
++
++    move-result-object v0
++    :try_end_0
++    .catch Ljava/lang/Throwable; {:try_start_0 .. :try_end_0} :catch_0
++
++    return-object v0
++
++    :orig
++    return-object p1
++
++    :catch_0
++    move-exception v0
++
++    return-object p1
++.end method
++
+ .method protected onCreate(Landroid/os/Bundle;)V
+     .locals 9
+     .param p1, "bundle"    # Landroid/os/Bundle;
+@@ -338,11 +485,11 @@
+     .local v5, "uriString":Ljava/lang/String;
+     iget-object v6, p0, Lcom/backflipstudios/bf_ui/VideoActivity;->m_videoView:Landroid/widget/VideoView;
+ 
+=elided 1 d298db18a46442e9d821914b8c621fe8eb380fa9eaac2f137687fccd57483bca
++    invoke-static {p0, v5}, Lcom/backflipstudios/bf_ui/VideoActivity;->aoddResolveVideo(Landroid/content/Context;Ljava/lang/String;)Ljava/lang/String;
+ 
+     move-result-object v7
+ 
+=elided 1 9b2091883d35ebee5f0adc876cefcfeb3c40aff026656d71c3006c853654c59c
++    invoke-virtual {v6, v7}, Landroid/widget/VideoView;->setVideoPath(Ljava/lang/String;)V
+ 
+     .line 117
+     iget-object v6, p0, Lcom/backflipstudios/bf_ui/VideoActivity;->m_videoView:Landroid/widget/VideoView;
+--- a/smali/com/google/android/gms/common/zze.smali
++++ b/smali/com/google/android/gms/common/zze.smali
+@@ -707,58 +707,13 @@
+ .end method
+ 
+ .method public static zzan(Landroid/content/Context;)Z
+=elided 4 761518a51f25d99ad805d4fa472ced3f7aaff08d80767057d8ae336af3213341
++    .locals 1
+ 
+=elided 44 0639117d2ed01f65bfaf2c1355db0bda064fb0505f67736e12ec4970520b136c
++    # AoDD Armbat patch: the guest runs under another uid, so UserManager.getApplicationRestrictions
++    # throws SecurityException. A restricted profile never applies here: always report false.
+     const/4 v0, 0x0
+ 
+=elided 1 0316ad9d0c05528c709f4f660ef779c9b416777dfaf3583f3be90222f384da6a
++    return v0
+ .end method
+ 
+ .method private static zzao(Landroid/content/Context;)V
