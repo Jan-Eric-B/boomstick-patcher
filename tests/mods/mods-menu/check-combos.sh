@@ -16,10 +16,11 @@
 # Usage: bash check-combos.sh   (needs a Python with lupa and the scripts of the game: tools/paths.py)
 set -uo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
-VARS="$(python -I -B "$HERE/../../../tools/paths.py" sh)" || { echo "$VARS"; exit 1; }
+PYTHON="${PYTHON:-$(command -v python || command -v python3 || echo python)}"
+VARS="$("$PYTHON" -I -B "$HERE/../../../tools/paths.py" sh)" || { echo "$VARS"; exit 1; }
 eval "$VARS"      # PATCHES TOOLS TESTS HARNESSES SCRIPTS PY
 "$PY" -I -B "$TOOLS/paths.py" need lupa scripts || exit
-MODS_PY=(python -I "$TOOLS/aodd_mods.py")
+MODS_PY=("$PYTHON" -I "$TOOLS/aodd_mods.py")
 WORK="$(mktemp -d)"; trap 'rm -rf "$WORK"' EXIT
 fails=0; runs=0; skips=0
 JOBS="${JOBS:-6}"; names=()
@@ -47,7 +48,7 @@ apply() {   # apply NAME PLAN_FILE MOD... : apply the Lua diffs in order, write 
   local dir="$WORK/$name"
   rm -rf "$dir"
   # a copy of the scripts with the Lua diffs applied in order (tools/aodd_tree.py; mods without one skipped)
-  if ! out="$(python -I -B "$TOOLS/aodd_tree.py" lua-tree "$dir" --skip-missing "$@" 2>&1)"; then
+  if ! out="$("$PYTHON" -I -B "$TOOLS/aodd_tree.py" lua-tree "$dir" --skip-missing "$@" 2>&1)"; then
     m="$(sed -n '1s/^FAIL apply \([^:]*\):.*/\1/p' <<< "$out")"
     echo "FAIL apply ${m:-?} ($name: $*)"; sed 's/^/     /' <<< "$out"; return 0
   fi
@@ -61,7 +62,7 @@ apply() {   # apply NAME PLAN_FILE MOD... : apply the Lua diffs in order, write 
   if ! "$PY" -I "$TESTS/luacheck.py" "$dir" > "$dir.log" 2>&1; then
     echo "FAIL luacheck ($name)"; grep -i fail "$dir.log"; return 0
   fi
-  if ! python -I "$TOOLS/check_lua_runtime.py" "$SCRIPTS" "$dir" > "$dir.rt.log" 2>&1; then
+  if ! "$PYTHON" -I "$TOOLS/check_lua_runtime.py" "$SCRIPTS" "$dir" > "$dir.rt.log" 2>&1; then
     echo "FAIL check_lua_runtime ($name)"; grep FAIL "$dir.rt.log"; return 0
   fi
   echo "ok   $name"
@@ -78,7 +79,7 @@ combo() { job "$1" apply "$@"; }    # combo NAME PLAN_FILE MOD... : an order of 
 # page rows: one per catalogue line outside a group plus one per group or shared row (counted here on purpose, apart from
 # tools/aodd_page.py page_rows: an independent count of what the registry must hold)
 NROWS="$(grep -v '^#' "$PATCHES/switches.conf" | grep . | awk -F'|' '$3 == "-" { n++ } $3 != "-" && !g[$3]++ { n++ } END { print n }')"
-mapfile -t WHOLE < <(python -I -B "$TOOLS/paths.py" test-build)
+mapfile -t WHOLE < <("$PYTHON" -I -B "$TOOLS/paths.py" test-build)
 run fixes --preset fixes
 run full --preset full
 run full-all-on --preset full --switch all on
@@ -129,7 +130,7 @@ fixtures() {
 }
 engine_calls() {
   local rc=0
-  python -I "$HERE/harness/check_engine_calls.py" "$WORK/whole" > "$WORK/engine-calls.log" 2>&1 || rc=$?
+  "$PYTHON" -I "$HERE/harness/check_engine_calls.py" "$WORK/whole" > "$WORK/engine-calls.log" 2>&1 || rc=$?
   if [ "$rc" = 0 ]; then echo "ok   check_engine_calls ($(head -n 1 "$WORK/engine-calls.log" | sed 's/.*: //'))"
   else ended "check_engine_calls (whole)" "$rc" "$WORK/engine-calls.log"; fi
 }

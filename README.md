@@ -264,7 +264,8 @@ Do not take the game from download sites: those files are not yours, and many of
 
 **Tested**
 
-- The patcher has run on Windows only, with Python 3.11 and 3.15 and Java 17 and 25. macOS and Linux are not tested.
+- The patcher runs on Windows, with Python 3.11 and 3.15 and Java 17 and 25.
+- On Linux it was tried with Ubuntu 24.04 (in WSL), Python 3.12 and Java 21: it built `fixes`, `full` and `recommended` and passed its tests. Nobody has put an APK that was built there on a phone yet. macOS is not tested.
 - The patched game was played on two phones of one maker, with Android 16 and Android 17 and Armbat 0.2.1. Other phones should work when Armbat works on them, but that is a guess.
 <!-- TODO(move): the recommended build of 1.0.0 itself must have run on a phone before this text goes out; its mods have, in other builds -->
 

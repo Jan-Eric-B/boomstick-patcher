@@ -29,6 +29,16 @@ py -3.11 -m venv work/.venv
 work/.venv/Scripts/python -m pip install -r tests/requirements.txt
 ```
 
+On Linux the last three lines are these. Tried with Ubuntu 24.04 (in WSL) and Python 3.12, where the tests pass; macOS is not tested.
+
+```bash
+python3 -I -B tools/dev_setup.py YOUR.apk --apktool PATH/TO/apktool.jar
+python3 -m venv work/.venv
+work/.venv/bin/python -m pip install -r tests/requirements.txt
+```
+
+The bash scripts take `python`, else `python3`; the variable `PYTHON` names another one.
+
 `dev_setup.py` unpacks your APK into `work/`: the whole game in `work/decode`, its scripts under readable names in `work/scripts`, its fonts in `work/engine`. When there is no `local.conf` yet, it writes one with the paths of your APK and of apktool. It never touches a folder that exists: to make one again, delete it first. The tests look for the Python environment in `work/.venv`.
 
 All files have LF line ends, and `.gitattributes` keeps git from changing them. CRLF in a patch changes the content ids, and the diff reader refuses it.

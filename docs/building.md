@@ -58,7 +58,7 @@ Optional, beside `patches/`, never published. Lines `KEY=PATH`; a relative path 
 
 If `keystore`, `backups`, `presets` or `engine` names something that is not there, the tool that needs it stops.
 
-The two bash scripts take the Python of the variable `PYTHON`, else the one on `PATH`.
+The bash scripts take the Python of the variable `PYTHON`, else `python`, else `python3` on `PATH`.
 
 Order of search: for Java `JAVA_HOME`, then `jdk`, then `PATH`. For apktool `--apktool`, the variables `APKTOOL` and `AODD_APKTOOL`, `apktool.jar` beside `boomstick.py`, the key `apktool`, then an `apktool` command on `PATH`. For ffmpeg `--ffmpeg`, the variable `FFMPEG`, then `PATH`.
 
@@ -71,7 +71,7 @@ Six hex digits that name the content of a build. They are the start of a sha256 
 - Moving a file inside `patches/` or `tools/` moves the id too, because paths relative to the root are hashed.
 - Tests, documents, `presets.conf` and the names of presets do not count for this id.
 - A save does not depend on the id. Only the error notes of the Mods page are tied to it.
-- **One exception to "same id, same bytes":** with `trailer-look`, two PNG files are packed by Python's own zlib. Python 3.11 and 3.15 on Windows pack them differently. The pictures are the same when they are unpacked, but `compare_apks.py` reports both files.
+- **One exception to "same id, same bytes":** with `trailer-look`, `tools/trailer_look.py` writes two pictures (`diffuse.high.en-*.png`) that Python's own zlib packs. Another Python can pack them differently, for example 3.11 and 3.15 on Windows, or Windows and Linux. The pixels are the same, but `compare_apks.py` names 2 differences between such builds.
 
 An id that already exists in the output folder is not built twice without `--force` or `--out`.
 
@@ -93,7 +93,7 @@ Android wants every APK signed. The first build makes a key (`aodd-local.jks`) a
 %APPDATA%\boomstick-patcher
 ```
 
-That is the folder on Windows. macOS and Linux are not tested; `config_dir` in `tools/aodd_conf.py` says which folder is taken there.
+That is the folder on Windows. On Linux it is `~/.config/boomstick-patcher`. macOS is not tested; `config_dir` in `tools/aodd_conf.py` says which folder is taken there.
 
 `--keystore FILE`, or the key `keystore` in `local.conf`, uses another key. Its password comes from the variable `AODD_STOREPASS` or from the first line of the file `<key name>.storepass` beside it. Never publish a key or its password.
 

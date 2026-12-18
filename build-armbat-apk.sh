@@ -6,12 +6,13 @@
 #   --push             after the build, copy the APK to the phone's Armbat folder via adb (Armbat is stopped
 #                      first) and compare the phone copy's sha256 with the built file
 #   --push-only APK    no build: push an existing APK as --push does
-# Python is $PYTHON, else python on PATH (it reads local.conf, so local.conf cannot name it for this script).
+# Python is $PYTHON, else python, else python3 on PATH (it reads local.conf, so local.conf cannot name it for this script).
 # adb is $ADB, else adb in local.conf, else adb on PATH.
 set -euo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
-PY="${PYTHON:-python}"
+PYTHON="${PYTHON:-$(command -v python || command -v python3 || echo python)}"
+PY="$PYTHON"
 command -v cygpath > /dev/null || cygpath() { shift; printf '%s\n' "$1"; }   # not Git Bash: paths as they are
 PHONE_APK=/storage/emulated/0/armbat/com.backflipstudios.android.aodd-1.1.1.apk
 die() { echo "build-armbat-apk: ERROR: $*" >&2; exit 1; }

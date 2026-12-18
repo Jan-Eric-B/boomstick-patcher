@@ -8,7 +8,7 @@
 # Global options: -s SERIAL (or env ANDROID_SERIAL), --dry-run (print the adb commands, run none),
 #   --libgame FILE, -h.
 # adb: env ADB, else the key adb in local.conf (next to this script), else adb on PATH.
-# python: env PYTHON, else python3 or python on PATH.
+# python: env PYTHON, else python or python3 on PATH.
 # --libgame FILE: your own libgame.so (or the 1.1.1 APK) for the save checksum key of decode-save.py.
 #   Without it decode-save.py uses env AODD_LIBGAME, else the key apk111 in local.conf.
 # <backups>, where the backups lie: the key backups in local.conf (the folder must be there), else the folder backups beside the
@@ -68,9 +68,9 @@ conf_get() {
   printf -v "$1" '%s' "$_v"
 }
 
-find_python() {   # env PYTHON, else python3 or python on PATH
+find_python() {   # env PYTHON, else python, else python3 on PATH
   local c
-  for c in ${PYTHON:+"$PYTHON"} python3 python; do
+  for c in ${PYTHON:+"$PYTHON"} python python3; do
     if "$c" -I -c '' >/dev/null 2>&1; then PYTHON="$c"; return; fi
     [ -z "${PYTHON:-}" ] || die "env PYTHON is not usable: $PYTHON"
   done

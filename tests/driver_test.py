@@ -10,6 +10,7 @@ Cases:
   M5  build-armbat-apk.sh --push-only APK with a stubbed adb (env ADB): it force-stops Armbat, pushes a copy
       from a short path and compares the phone copy's sha256 with the PC file; a different phone copy or a
       failing sha256sum on the phone stops with exit 1.
+  python  every bash script of the patcher takes $PYTHON, else python, else python3 (Ubuntu has only that one).
 Full builds: real_build_test.py.
 """
 import os, shutil, subprocess, sys, tempfile
@@ -95,6 +96,7 @@ def push_case(tmp, mode):
     stub = os.path.join(tmp, 'adb-stub')
     with open(stub, 'w', newline='\n') as f:
         f.write(ADB_STUB)
+    os.chmod(stub, 0o755)
     # a long name, as a --out APK may have: the driver must push a short-path copy
     apk = os.path.join(tmp, 'AoDD 1.1.1 Boomstick 1.0.0 full +a +b +c test push ' + 'x' * 40 + ' 2026-12-12 abcdef.apk')
     with open(apk, 'wb') as f:
@@ -141,6 +143,40 @@ def m5_push_sha_unavailable_fails(tmp):
     if code != 1 or 'sha256' not in out:
         return ['exit %d (expected 1, a sha256 error), output %r' % (code, out.strip())]
     return []
+
+
+@case
+def python_of_the_scripts(tmp):
+    here, scripts = os.path.join(tmp, 'patcher'), ('build-armbat-apk.sh', 'save-backup.sh', 'tests/check-all.sh',
+                                                   'tests/mods/mods-menu/apply-check.sh', 'tests/mods/mods-menu/check-combos.sh')
+    for sub in ('tools', 'patches'):
+        shutil.copytree(os.path.join(paths.PATCHER, sub), os.path.join(here, sub), ignore=shutil.ignore_patterns('__pycache__'))
+    for f in scripts + ('VERSION',):
+        os.makedirs(os.path.dirname(os.path.join(here, f)), exist_ok=True)
+        shutil.copy(os.path.join(paths.PATCHER, f), os.path.join(here, f))
+    with open(os.path.join(here, 'local.conf'), 'w') as f:
+        f.write('nokey=x\n')      # every script stops at this line, once a Python reads it
+    # a PATH without a Python: only the folder of the usual commands, and ours in front
+    usual = os.path.dirname(subprocess.run([BASH, '-c', 'cygpath -w /usr/bin/env 2>/dev/null || command -v env'], capture_output=True, text=True).stdout.strip())
+    bad = []
+    for has, env, want in ((['python3'], '', 'python3'), (['python', 'python3'], '', 'python'), (['python', 'python3', 'mine'], 'mine', 'mine')):
+        if want == 'python3' and shutil.which('python', path=usual):
+            paths.left_out('a PATH with python3 only', 'a system without a command python beside the usual ones')
+            continue
+        folder = os.path.join(tmp, 'bin-' + want)
+        os.makedirs(folder)
+        for name in has:
+            with open(os.path.join(folder, name), 'w', newline='\n') as f:
+                f.write('#!/bin/sh\necho %s >> "$SEEN"\nexec "%s" "$@"\n' % (name, sys.executable.replace('\\', '/')))
+            os.chmod(os.path.join(folder, name), 0o755)
+        for script in scripts:
+            seen = os.path.join(tmp, 'seen-%s-%s' % (want, os.path.basename(script)))
+            code, out = run([BASH, os.path.join(here, script).replace('\\', '/')] + {'save-backup.sh': ['list'], 'build-armbat-apk.sh': ['--plan']}.get(script, []),
+                            {'PATH': folder + os.pathsep + usual, 'PYTHON': env, 'SEEN': seen.replace('\\', '/')})
+            used = set(open(seen).read().split()) if os.path.isfile(seen) else set()
+            if used != {want} or 'no key nokey' not in out or code == 0:
+                bad.append('%s with %s: used %s, exit %d, %s' % (script, has, sorted(used), code, out.strip()[-200:]))
+    return bad
 
 
 def main():

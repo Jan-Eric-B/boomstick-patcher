@@ -80,10 +80,11 @@
 # The checks run side by side (each has its own temp folder) and are printed in the order below.
 # Usage: bash tests/check-all.sh           (about a minute; never touches the phone or the shipped files)
 #        JOBS=1 bash tests/check-all.sh    one after another, when the PC is busy
-# Needs bash (on Windows Git Bash), GNU patch and diff, python 3 on PATH; for the Lua 5.1 checks a Python with lupa, for most
+# Needs bash (on Windows Git Bash), GNU patch and diff, Python 3 ($PYTHON, else python, else python3 on PATH); for the Lua 5.1 checks a Python with lupa, for most
 # checks the scripts of your own copy of the game (tools/paths.py, tools/dev_setup.py).
 set -uo pipefail
-VARS="$(python -I -B "$(cd "$(dirname "$0")/.." && pwd)/tools/paths.py" sh)" || { echo "FAIL tools/paths.py: $VARS"; exit 1; }
+PYTHON="${PYTHON:-$(command -v python || command -v python3 || echo python)}"
+VARS="$("$PYTHON" -I -B "$(cd "$(dirname "$0")/.." && pwd)/tools/paths.py" sh)" || { echo "FAIL tools/paths.py: $VARS"; exit 1; }
 eval "$VARS"      # PATCHER TOOLS TESTS HARNESSES SCRIPTS PY
 WORK="$(mktemp -d)"; trap 'rm -rf "$WORK"' EXIT
 checks=0; fails=0; skips=0; start=$SECONDS
@@ -122,25 +123,25 @@ results() { # every check in its order, as soon as it is done
   done
 }
 
-check local-conf python -I -B "$TESTS/local_conf_test.py"
-check paths python -I -B "$TESTS/paths_test.py"
-check conf-validate python -I -B "$TESTS/test_conf_validate.py"
-check version python -I -B "$TESTS/version_test.py"
-check regen python -I -B "$TOOLS/regen.py" --check
-check regen-test python -I -B "$TESTS/regen_test.py"
-check aodd-tree python -I -B "$TESTS/aodd_tree_test.py"
-check engine-model python -I -B "$TESTS/engine_model_test.py"
-check lua-runtime-fixtures python -I -B "$TESTS/check_lua_runtime_test.py"
-check content-id python -I -B "$TESTS/test_content_id.py"
+check local-conf "$PYTHON" -I -B "$TESTS/local_conf_test.py"
+check paths "$PYTHON" -I -B "$TESTS/paths_test.py"
+check conf-validate "$PYTHON" -I -B "$TESTS/test_conf_validate.py"
+check version "$PYTHON" -I -B "$TESTS/version_test.py"
+check regen "$PYTHON" -I -B "$TOOLS/regen.py" --check
+check regen-test "$PYTHON" -I -B "$TESTS/regen_test.py"
+check aodd-tree "$PYTHON" -I -B "$TESTS/aodd_tree_test.py"
+check engine-model "$PYTHON" -I -B "$TESTS/engine_model_test.py"
+check lua-runtime-fixtures "$PYTHON" -I -B "$TESTS/check_lua_runtime_test.py"
+check content-id "$PYTHON" -I -B "$TESTS/test_content_id.py"
 check safe-call "$PY" -I -B "$TESTS/safe_call_test.py"
-check aodd-diff python -I -B "$TESTS/aodd_diff_test.py"
-check engine-names python -I -B "$TESTS/engine_names_test.py"
-check smali python -I -B "$TESTS/smali_test.py"
-check real-build python -I -B "$TESTS/real_build_test.py"
+check aodd-diff "$PYTHON" -I -B "$TESTS/aodd_diff_test.py"
+check engine-names "$PYTHON" -I -B "$TESTS/engine_names_test.py"
+check smali "$PYTHON" -I -B "$TESTS/smali_test.py"
+check real-build "$PYTHON" -I -B "$TESTS/real_build_test.py"
 check default-screens "$PY" -I -B "$TESTS/default_screens_test.py"
-check save-tools python -I -B "$TESTS/test_save_tools.py"
-check drivers python -I -B "$TESTS/driver_test.py"
-check aodd-build python -I -B "$TESTS/aodd_build_test.py"
+check save-tools "$PYTHON" -I -B "$TESTS/test_save_tools.py"
+check drivers "$PYTHON" -I -B "$TESTS/driver_test.py"
+check aodd-build "$PYTHON" -I -B "$TESTS/aodd_build_test.py"
 check check-combos bash "$HARNESSES/mods-menu/check-combos.sh"
 check restorations-2 "$PY" -I -B "$HARNESSES/restorations-2/check_restorations2.py"
 arsenal() {   # the harness, then its fresh balance table against the stored one
@@ -153,18 +154,18 @@ check debug-labels "$PY" -I -B "$HARNESSES/debug-label/check_debug_labels.py"
 check options-buttons "$PY" -I -B "$HARNESSES/legal-button/check_options_buttons.py"
 check offline-pages "$PY" -I -B "$HARNESSES/legal-button/check_offline_pages.py"
 check text-window "$PY" -I -B "$HARNESSES/legal-button/check_text_window.py"
-check page-back python -I -B "$HARNESSES/legal-button/check_page_back.py"
+check page-back "$PYTHON" -I -B "$HARNESSES/legal-button/check_page_back.py"
 check polished-look "$PY" -I -B "$HARNESSES/polished-look/check_polished_look.py"
 check damage-numbers "$PY" -I -B "$HARNESSES/polished-look/check_numbers.py"
 check questions "$PY" -I -B "$HARNESSES/polished-look/check_questions.py"
 check original-lettering "$PY" -I -B "$HARNESSES/original-lettering/check_lettering.py"
 check trailer-look "$PY" -I -B "$HARNESSES/trailer-look/check_trailer_look.py"
-check unidiff python -I -B "$TESTS/test_unidiff.py"
+check unidiff "$PYTHON" -I -B "$TESTS/test_unidiff.py"
 check aspect-view "$PY" -I -B "$TESTS/aspect_view_test.py"
 check layout-fixes "$PY" -I -B "$TESTS/layout_fixes_test.py"
-check audio-converters python -I -B "$TESTS/audio_converters_test.py"
-check font-kerning python -I -B "$TESTS/font_kerning_test.py"
-check text-fixes python -I -B "$TESTS/text_fixes_test.py"
+check audio-converters "$PYTHON" -I -B "$TESTS/audio_converters_test.py"
+check font-kerning "$PYTHON" -I -B "$TESTS/font_kerning_test.py"
+check text-fixes "$PYTHON" -I -B "$TESTS/text_fixes_test.py"
 if [ -n "${CHECKS:-}" ]; then . "$CHECKS"; fi
 
 results
