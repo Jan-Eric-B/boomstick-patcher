@@ -1,0 +1,21 @@
+# Never publish these:
+# signing keys and their passwords (every player's build makes its own)
+*.jks
+*.keystore
+*.p12
+*.pem
+*.storepass
+# local paths of this PC (game files, tools), also a copy of the file
+local.conf*
+# compiled Python
+__pycache__/
+*.pyc
+# game files, build output and tools that may lie here
+*.apk
+*.ipa
+*.so
+*.jar
+*.part
+*.build.txt
+# what tools/dev_setup.py makes from the APK of the game
+/work/

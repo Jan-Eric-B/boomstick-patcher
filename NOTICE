@@ -1,0 +1,92 @@
+Boomstick Patcher
+An unofficial patch set for Army of Darkness Defense 1.1.1 (Android)
+
+Copyright (C) 2026 Jan-Eric-B
+
+This program is free software: you can redistribute it and/or modify it under
+the terms of version 3 of the GNU General Public License as published by the
+Free Software Foundation. It is distributed WITHOUT ANY WARRANTY; without even
+the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+The full text is in the file LICENSE.
+
+
+What the licence covers
+-----------------------
+
+Only what was written for this project: the tools, the tests, the documents,
+and the lines that the patches add, without the quoted parts below.
+
+
+What belongs to the owners of the game
+--------------------------------------
+
+Short pieces of the game are quoted so that a patch finds its place, a test can
+check it, or a file can be recognised. They are not covered by the licence:
+
+- the context lines and the few removed lines in patches/lua, patches/smali and
+  patches/base
+- the lines of the game that tools/ and tests/ search for or compare with, and
+  a few added lines that repeat how the game does something
+- names of files, scripts, functions, sounds, pictures and units
+- the original wording in the two tables of text corrections
+  (patches/gen/text-fixes.tsv and tests/mods/text-fixes/native-check.tsv)
+- prices and values of units in tests/mods/arsenal/balance.tsv; the new top
+  levels in it are ours
+- checksums of game files
+
+
+What belongs to others
+----------------------
+
+- patches/bin/audio-44k.bpatch and fmod-64ch.bpatch hold four original bytes
+  each of the sound library FMOD Ex by Firelight Technologies, as a check.
+- patches/bin/font-kerning.bpatch holds eight original bytes each of four
+  fonts, as a check: Roboto Regular, Roboto Bold, Droid Sans Bold and Droid
+  Serif Bold. The fonts name Google as the owner of their copyright.
+- patches/base quotes context lines of the Google Play services library.
+
+The library and the fonts themselves are not in this repository.
+
+
+The 52 achievements
+-------------------
+
+- Their names and their rules are by Backflip Studios and Metro-Goldwyn-Mayer
+  (MGM). All rights to them stay with their owners.
+- The names and the English descriptions are not in the files of the game. They
+  follow a list for the iPhone version on the website tapgamers.com. We take
+  them to be the texts that the game showed in Apple's Game Center, but could
+  not compare them with Game Center itself.
+- Spelling mistakes of that list were corrected, and some descriptions were
+  reworded for this project.
+- The German descriptions are translations written for this project.
+
+The names and texts of the records list (mod "leaderboards") were written for
+this project, in English and German.
+
+
+Rules of another version
+------------------------
+
+The mod "endless-2011" follows the endless mode of the iPhone version 1.0.1. Its
+code was written for this project; the rules and numbers were read from the
+compiled scripts of that version.
+
+
+No game files
+-------------
+
+This repository contains no APK, no IPA and no graphics, sounds, music, video or
+whole scripts of the game, and no key of the game. Two checks need a key: the
+game's signed list of files (mod "old-sounds") and the checksum of a save
+(decode-save.py). Both are read from the user's own copy when they are needed.
+
+
+Names and marks
+---------------
+
+"Army of Darkness" and "Army of Darkness Defense" and all related names and
+marks belong to their respective owners. This project is not affiliated with,
+authorised, sponsored or endorsed by Backflip Studios, Metro-Goldwyn-Mayer, the
+Armbat project or any other owner named here. The names are used only to say
+what the patches apply to.

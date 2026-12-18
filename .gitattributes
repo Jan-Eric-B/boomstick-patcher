@@ -1,0 +1,3 @@
+# Keep every file byte-exact on checkout (no core.autocrlf conversion): the diffs are LF only
+# (tools/aodd_diff.py refuses CRLF), and the content id hashes the bytes of the patch files and tools.
+* -text
