@@ -1,0 +1,9 @@
+# File-swap mod ios-intro-video for build-armbat-apk.sh (off by default; see mods.conf and --help).
+# One line: target in the apktool decode|source (ROLE:MEMBER = a file inside the source of that role)|tested sha256
+# (or -)|what the file is. Role ipa = your iPhone IPA (--ipa FILE); or give the extracted file with
+# --mod-src ios-intro-video=FILE. The video is the user's own copy of the game (iPhone IPA
+# 1.0.1, Payload/aod.app/img_retina/intro_sequence_video.mp4: 960x640 H.264 Main, AAC-LC stereo,
+# 65.87 s, the same cut as Android's 480x320 retina.mp4). It is never stored in patches/.
+# Same resource name, so resources.arsc and the code that opens it stay unchanged:
+# profile v4.2 plays the raw resource directly (Armbat 0.2.1 or newer), so the mod is the file swap alone.
+res/raw/retina.mp4|ipa:Payload/aod.app/img_retina/intro_sequence_video.mp4|591dd17c2b17f874ffcb9f5172ec4610e67c7608c762c6a1392bbc0e5b44e20e|the intro video from your own iPhone IPA (Payload/aod.app/img_retina/intro_sequence_video.mp4)

@@ -1,0 +1,14 @@
+# Generated-set mod android110-audio for build-armbat-apk.sh (off by default; see mods.conf and --help).
+# One line: converter in tools/|target folder in the decode|source role(s)|tested table next to this file|converter args or -|what
+# Source role: ipa = your iPhone IPA (--ipa FILE), apk110 = your Android 1.1.0 APK (--apk110 FILE); a list is
+# tried in order (the first is the default source). Or give one file for this mod only with
+# --mod-src android110-audio=APK (the Android 1.1.0 APK, or an extracted folder with assets/assets.archondb).
+# For people who own only the Android copies (no iOS IPA). tools/android110_audio.py reads the 175 lossless
+# 16-bit PCM WAV sound effects of the Android 1.1.0 APK (byte-identical to the iOS effects), checks each against
+# android110-audio.tested.tsv (sha256 of the 1.1.0 file, of the 1.1.1 file it replaces and of the iOS file it
+# equals), and runs tools/ios_audio.py on them: one file per effect under the same stored name
+# (assets/assets.archondb/Name-<hash>.ogg), lossless WAV (FMOD detects the format by content), pickup_gold
+# low-passed at 18 kHz, exactly the effects of the ios-audio mod. The 4 music tracks are not touched (1.1.0's
+# are byte-identical to 1.1.1's); the iOS gapless music needs the IPA (mods ios-audio, ios-audio-faded).
+# Needs ffmpeg (any build; libvorbis is not needed for these effects). No game audio is stored in patches/.
+android110_audio.py|assets/assets.archondb|apk110|android110-audio.tested.tsv|-|the sound effects of your own Android 1.1.0 APK

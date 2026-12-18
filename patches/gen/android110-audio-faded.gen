@@ -1,0 +1,11 @@
+# Generated-set mod android110-audio-faded for build-armbat-apk.sh (off by default; see mods.conf and --help).
+# One line: converter in tools/|target folder in the decode|source role(s)|tested table next to this file|converter args or -|what
+# Source role: ipa = your iPhone IPA (--ipa FILE), apk110 = your Android 1.1.0 APK (--apk110 FILE); a list is
+# tried in order (the first is the default source). Or give one file for this mod only with
+# --mod-src android110-audio-faded=APK (the Android 1.1.0 APK, or an extracted folder with assets/assets.archondb).
+# As android110-audio (the 175 lossless WAV sound effects of the Android 1.1.0 APK, checked against
+# android110-audio.tested.tsv, music not touched), plus a 60 ms raised-cosine fade at the end of the voice lines
+# that stop mid-sound (123 of 129; tails already silent are left alone): exactly the effects of the
+# ios-audio-faded mod. Needs ffmpeg (any build; libvorbis is not needed for these effects). No game audio is
+# stored in patches/.
+android110_audio.py|assets/assets.archondb|apk110|android110-audio.tested.tsv|--fade-ms 60 --fade-scope voices|the sound effects of your own Android 1.1.0 APK

@@ -1,0 +1,10 @@
+# Generated-set mod privacy-button for build-armbat-apk.sh (off by default; see mods.conf and --help).
+# One line: converter in tools/|target folder in the decode|source role(s)|tested table next to this file|converter args or -|what
+# Source role privacy-page: your own saved copy of Backflip's privacy policy, the key privacy-page in local.conf (or
+# --mod-src privacy-button=FILE). It is the Wayback Machine's copy of 2016-06-24 of
+# http://www.backflipstudios.com/help/privacy-policy-3/ as the server sent it, without the archive's own toolbar. The
+# page is Backflip's, so it is never stored in patches/. tools/offline_pages.py checks its sha256 (offline-pages.txt),
+# takes the policy without the website around it, puts our note from the same file above it, and appends the text for the window of
+# the game and the page for the web view, its fallback, as one line to credits.lua, a script that no Lua mod edits.
+# lua/privacy-button.diff opens the window.
+offline_pages.py|assets|privacy-page|offline-pages.txt|--page privacy-button|your own saved copy of Backflip's privacy policy

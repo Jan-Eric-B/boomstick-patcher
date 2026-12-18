@@ -1,0 +1,21 @@
+# Our notes above the two stored pages (mods offline-legal and privacy-button). The one place to edit them.
+# [mod] and the sha256 of the saved page it was tested with, then the note as plain text: the first line is its heading,
+# a line that starts with "- " is a list entry, every other line a paragraph. Empty lines do not matter. A line with
+# "window: " before it stands only in the window of the game, one with "page: " only in the web page, the fallback when the
+# window cannot open. The window has only the letters a-z A-Z 0-9 and ! % & ' ( ) + , - . / : ? (the build says so).
+# The pages themselves are Backflip's and are never stored here: tools/offline_pages.py reads them from your own copies.
+
+[offline-legal] 231a4d95abd6d5706ff13a99bea67de5fd626facfe86ab2448a24f746d92e8e3
+Note from the patch, not from Backflip
+This is a saved copy of Backflip's legal page from 2016, so that it also works without internet.
+page: Their text below is unchanged.
+window: Their words below are unchanged. Signs that the letters of the game lack are replaced: single quotes for double ones, a comma for a semicolon, a hyphen for a star, (C) and (TM) for the small signs, and the word at in mail addresses. Links are plain text.
+- The page was shared by several of their games. We found no trace of these in this one: Havok, Jansson, TinyXML-2, poly2tri, MurmurHash3, SBJson, T-Rex.
+- Missing on it: This software is based in part on the work of the Independent JPEG Group.
+- Also in the game, but not named on it: Boost, Google Breakpad, OkHttp and Okio.
+
+[privacy-button] 3775025e5ac213ece439536b4e73b3b1509d126604ec33f1ecb4e086126093f3
+Note from the patch, not from Backflip
+This is a saved copy of Backflip's privacy policy from 2016. Their website is gone, so the links and contact addresses in it may no longer work.
+window: Their words below are unchanged. Signs that the letters of the game lack are replaced: single quotes for double ones, a comma for a semicolon, round brackets for square ones, and the word at in mail addresses.
+It describes the original game. In this patched version, Backflip's online services, ads and statistics are switched off.

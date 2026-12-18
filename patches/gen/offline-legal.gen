@@ -1,0 +1,10 @@
+# Generated-set mod offline-legal for build-armbat-apk.sh (off by default; see mods.conf and --help).
+# One line: converter in tools/|target folder in the decode|source role(s)|tested table next to this file|converter args or -|what
+# Source role legal-page: your own saved copy of Backflip's legal page, the key legal-page in local.conf (or
+# --mod-src offline-legal=FILE). It is what https://iris-prod.beast-dev.com/query?q=license&game=aodd shows: save the
+# body the server sends, byte for byte (curl -L -o legal.html ADDRESS; the status 404 is normal). The page is
+# Backflip's, so it is never stored in patches/. tools/offline_pages.py checks its sha256 (offline-pages.txt), puts our
+# note from the same file above its text, and appends the text for the window of the game and the page for the web view, its
+# fallback, as one line to credits.lua, a script that no Lua mod edits. The three logos of the page become PNG files over
+# pictures that no script uses (LOGOS in the converter). lua/offline-legal.diff opens the window.
+offline_pages.py|assets|legal-page|offline-pages.txt|--page offline-legal|your own saved copy of Backflip's legal page

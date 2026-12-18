@@ -1,0 +1,15 @@
+# old-sounds: tested inputs (tools/old_sounds.py). One row per accepted source file of each added sound.
+# kind caf: the AAC .caf masters of iPhone 1.0.1 and iPad HD 1.0.1/1.0.3 (byte-identical); kind mp4: the
+# lower-bitrate AAC re-encode that iPad HD 1.1.1 and Android 1.1.0 carry under .wav names (byte-identical).
+# priming and valid: encoder delay and sound length in samples (from the CAF packet table). out_sha256: the
+# PCM WAV written from that source with ffmpeg 2025-07 (gyan.dev); another build may differ: a warning, not an error.
+# stored: the new file in assets.archondb, named with the 1.1.0 suffix (the suffix is not checked at run time).
+# Contains names, sizes and hashes only, no game audio. Rebuild: python -I tools/old_sounds.py --ipa IPA
+#   --ipa APK --write-tested patches/gen/old-sounds.tested.tsv
+name	logical	stored	rate	ch	priming	valid	kind	src_sha256	src_size	out_sha256
+hit_star_1	sound/fx/hit_star_1.ogg	hit_star_1-2cs46suspyuf57gcpgmltk7o6l6z5q6k.ogg	22050	1	2112	12201	mp4	07bef8cc921bc211a0d5ba9b67dbe517421a46a35fa35c140cdefec0430ae46c	6214	bcff2053fe7fe1b2a759edfc204252b8f07919046c86e921d4d9706a8f15cf3c
+hit_star_1	sound/fx/hit_star_1.ogg	hit_star_1-2cs46suspyuf57gcpgmltk7o6l6z5q6k.ogg	22050	1	2112	12201	caf	0c131fa2d21cc1e9ef3217648c9331f0a58f14671991630ccc6fb35fedc8c9b0	9017	42553cabc10d10e2f176ecf7b42fe284fab80482b0271f3cb13ad5eadfee525f
+hit_star_2	sound/fx/hit_star_2.ogg	hit_star_2-rzwuq55dwd2bw5prqbx5zs75fgoxc7ew.ogg	22050	1	2112	16758	mp4	3025464addb167e9711ff4adb2076fb8b9631dc928ddfe7b96d1bc5718888034	7090	7e618409ac37fb52ec57e46027d530673ef8b13b70402bfdc8bb95744ea34b3b
+hit_star_2	sound/fx/hit_star_2.ogg	hit_star_2-rzwuq55dwd2bw5prqbx5zs75fgoxc7ew.ogg	22050	1	2112	16758	caf	3ff8803bdf2952ac68db6906ab3aff2b25cdcfc09f5872abd1ef967005243e7e	10076	60e94955948307a05a6cb75aeddb8a5b47286171067bf51ba647a7c9ace0d9a3
+hit_star_3	sound/fx/hit_star_3.ogg	hit_star_3-o7sfdkmihie2xpaqro625adsd665mwki.ogg	22050	1	2112	13524	caf	6e57395f08f2c44de8d5fb37893ce345c53eec725288cedb5b6e593aa1d7563f	8852	398a7d387f70cd77b404452a86a37b4787f9f3b3ea3ef6f7c6c061881be40e51
+hit_star_3	sound/fx/hit_star_3.ogg	hit_star_3-o7sfdkmihie2xpaqro625adsd665mwki.ogg	22050	1	2112	13524	mp4	b0ae606bb877b562c93325fed03cec3afea06fe6f4d3eef80d6795ea9aefe645	6456	469a2e5ca42f2b18f4b56fe557e61340f2bc2f97631c247617ae8165de9c4537

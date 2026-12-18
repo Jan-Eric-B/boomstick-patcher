@@ -1,0 +1,13 @@
+# Generated-set mod ios-audio-faded for build-armbat-apk.sh (off by default; see mods.conf and --help).
+# One line: converter in tools/|target folder in the decode|source role(s)|tested table next to this file|converter args or -|what
+# Source role: ipa = your iPhone IPA (--ipa FILE), apk110 = your Android 1.1.0 APK (--apk110 FILE); a list is
+# tried in order (the first is the default source). Or give one file for this mod only with
+# --mod-src ios-audio-faded=IPA (the iPhone 1.0.1 or the iPad HD 1.1.1 IPA, or an extracted folder with Payload/).
+# tools/ios_audio.py reads the 175 sound effects (16-bit PCM WAV) and the 4 music tracks (AAC) from your own
+# IPA, checks each against ios-audio.tested.tsv (sha256 of every source and target; the 179 files are
+# byte-identical in both IPAs), and writes one file per Android sound under the same stored name
+# (assets/assets.archondb/Name-<hash>.ogg): effects as lossless WAV (FMOD detects the format by content),
+# music re-encoded with ffmpeg's libvorbis at q8 and trimmed to the gapless length, pickup_gold low-passed
+# at 18 kHz, and a 60 ms raised-cosine fade at the end of the voice lines that stop
+# mid-sound (123 of 129; tails already silent are left alone). Needs ffmpeg with libvorbis. No game audio is stored in patches/.
+ios_audio.py|assets/assets.archondb|ipa|ios-audio.tested.tsv|--fade-ms 60 --fade-scope voices|the sounds and music of your own iOS IPA

@@ -1,0 +1,15 @@
+# Generated-set mod old-sounds for build-armbat-apk.sh (off by default; see mods.conf and --help).
+# One line: converter in tools/|target folder in the decode|source role(s)|tested table next to this file|converter args or -|what
+# Source role: ipa = your iPhone IPA (--ipa FILE), apk110 = your Android 1.1.0 APK (--apk110 FILE); a list is
+# tried in order (the first is the default source). Or give one file for this mod only with
+# --mod-src old-sounds=FILE (iPhone 1.0.1 or iPad HD 1.0.x IPA: the AAC .caf masters; iPad HD 1.1.1 IPA or
+# Android 1.1.0 APK: a lower-bitrate re-encode; or an extracted folder of one of them).
+# weapons.lua names sound/fx/hit_star_1..3 as the hit sound of standard_spear, heavy_spear, skeleton_spear,
+# sheila_spear and peasant_sword, but no Android build plays them (1.1.1 does not ship them). tools/old_sounds.py
+# decodes the three AAC files of your own copy to 16-bit PCM WAV (22.05 kHz mono, priming removed, cut to the
+# packet-table length), checked against old-sounds.tested.tsv, and ADDS them to assets/assets.archondb as
+# hit_star_N-<suffix>.ogg (FMOD detects WAV by content). It also rewrites assets.archondb/manifest.db (the three
+# names in all 20 variants) and re-signs assets/__asset_manifest.json with the key in the decode's libgame.so.
+# Needs ffmpeg; build-armbat-apk.sh copies the new files the converter lists in its added.txt (apply_gen). No game
+# audio is stored in patches/.
+old_sounds.py|assets|ipa,apk110|old-sounds.tested.tsv|-|the three star-hit sounds of your own iOS IPA or Android 1.1.0 APK
