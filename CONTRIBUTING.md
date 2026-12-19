@@ -6,7 +6,7 @@ Bug reports, fixes, new mods and tests on other phones or systems are welcome. H
 
 This is the one rule that cannot be repaired afterwards, because git and GitHub keep what was pushed.
 
-- **No APK, patched or not, no IPA, no unpacked game** in a commit, an issue, a pull request or a release. Also no whole scripts of the game, no graphics, sounds or video, and no screenshots in the repository.
+- **No APK, patched or not, no IPA, no unpacked game** in a commit, an issue, a pull request or a release. Also no whole scripts of the game, no graphics, sounds or video. The one exception are small screenshots in `docs/images/` that show what a mod changes: cropped and reduced JPEG files under 100 KB, without metadata.
 - **No keys:** neither your signing key nor a key of the game. The tools read the two keys of the game from the user's own file.
 - **No tables read out of the engine or the archives of the game,** such as lists of its functions or assets.
 - **An IPA contains the name and Apple ID of its buyer.** Never write either anywhere.

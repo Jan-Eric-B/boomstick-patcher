@@ -11,7 +11,7 @@ VERSION, releases.tsv   the version, and the content ids of each release
 patches/                what is changed: configuration, diffs, binary patches, tables
 tools/                  how it is changed: the build pipeline, converters, generators
 tests/                  check-all.sh and everything it runs; tests/mods/ has the harness of each mod
-docs/                   these documents
+docs/                   these documents; mods.md lists every mod, images/ has its pictures
 work/                   your unpacked game and scratch files (ignored by git)
 local.conf              paths on your PC (optional, ignored by git)
 ```

@@ -28,7 +28,7 @@ This is the usual case. The example name is `my-mod`.
    ```
 5. **Tests.** Add a harness in `tests/mods/my-mod/`, or a case to an existing one. `check_restorations2.py` is a good model. A new script needs a `check` line in `tests/check-all.sh`. The combination check tries every switch alone and all of them in reverse order without being told.
 6. **Run everything:** `bash tests/check-all.sh`, until it says `0 failed`.
-7. **Texts for people:** a row in the README, a line in `CHANGELOG.md`.
+7. **Texts for people:** an entry in [mods.md](mods.md), with a small comparison picture in `docs/images/` when the mod is visible, and a line in `CHANGELOG.md`.
 8. **Try it on a phone,** switched on and off, and say what you saw. If you have none, say so in the pull request.
 
 Done means: with the switch off the game behaves as 1.1.1 at that place, with it on the mod works alone and together with all others.
